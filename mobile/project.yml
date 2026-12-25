@@ -61,7 +61,6 @@ targets:
       - path: Watch/Resources/Assets.xcassets
         type: assetcatalog
     dependencies:
-      - sdk: Speech.framework
       - sdk: AVFoundation.framework
     settings:
       base:

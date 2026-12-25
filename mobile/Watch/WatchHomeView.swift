@@ -1,7 +1,9 @@
 import Foundation
 import Combine
 import SwiftUI
+#if canImport(Speech)
 import Speech
+#endif
 import AVFoundation
 
 /// A four-page Watch experience: measurement, Apple Health summary, AI advice,
@@ -293,7 +295,7 @@ struct WatchHomeView: View {
                     .font(.system(size: 7, weight: .medium, design: .rounded))
                     .foregroundStyle(Color.white.opacity(0.34))
             }
-            .font(.system(size: 9, weight: .500, design: .rounded))
+            .font(.system(size: 9, weight: .medium, design: .rounded))
             .foregroundStyle(Color.white.opacity(0.5))
 
             Spacer()
@@ -536,6 +538,7 @@ private struct WatchAIPage: View {
     }
 }
 
+#if canImport(Speech)
 /// Native speech-to-text for the Watch composer. The system dictation UI and
 /// hardware keyboard can also be used by focusing the TextField. This helper
 /// adds an explicit mic control for voice entry and keeps the text in the same
@@ -690,6 +693,22 @@ private final class WatchSpeechRecognizer: NSObject, ObservableObject {
         #endif
     }
 }
+#else
+@MainActor
+private final class WatchSpeechRecognizer: ObservableObject {
+    @Published var isListening = false
+    @Published var error: String?
+
+    func start(onTranscript: @escaping (String) -> Void) {
+        _ = onTranscript
+        error = "当前系统不支持手表内语音识别，请使用系统键盘听写输入。"
+    }
+
+    func stop() {
+        isListening = false
+    }
+}
+#endif
 
 private struct WatchAIChatPage: View {
     let messages: [AICoachChatMessage]
