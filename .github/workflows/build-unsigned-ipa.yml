@@ -21,7 +21,7 @@ jobs:
 
       - name: Generate Xcode project
         working-directory: mobile
-        run: xcodegen generate --spec project.yml --project RecoveryLab.xcodeproj
+        run: xcodegen generate --spec project.yml
 
       - name: Build unsigned physical-device app
         working-directory: mobile

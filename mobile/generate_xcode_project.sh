@@ -9,5 +9,5 @@ if ! command -v xcodegen >/dev/null 2>&1; then
   exit 1
 fi
 
-xcodegen generate --spec project.yml --project RecoveryLab.xcodeproj
+xcodegen generate --spec project.yml
 echo "已生成：$(pwd)/RecoveryLab.xcodeproj"
