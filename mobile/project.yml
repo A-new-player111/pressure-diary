@@ -65,13 +65,7 @@ targets:
     info:
       path: build/generated/Watch-Info.plist
       properties:
-        CFBundleDevelopmentRegion: zh_CN
         CFBundleDisplayName: 气压日记
-        CFBundleName: 气压日记
-        CFBundleExecutable: $(EXECUTABLE_NAME)
-        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
-        CFBundlePackageType: APPL
-        CFBundleInfoDictionaryVersion: "6.0"
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         WKApplication: true
@@ -89,7 +83,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mini.pressurediary.watchkitapp
-        PRODUCT_NAME: PressureDiary Watch App
+        PRODUCT_NAME: PressureDiaryWatch
         CODE_SIGN_ENTITLEMENTS: Config/Watch.entitlements
         TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES
