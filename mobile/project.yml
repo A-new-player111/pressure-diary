@@ -62,15 +62,31 @@ targets:
         type: assetcatalog
     dependencies:
       - sdk: AVFoundation.framework
+    info:
+      path: build/generated/Watch-Info.plist
+      properties:
+        CFBundleDisplayName: 气压日记
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.mini.pressurediary
+        WKRunsIndependentlyOfCompanionApp: true
+        NSHealthShareUsageDescription: 气压日记在 Apple Watch 上读取心率、心率变异性、静息心率、睡眠、步数和日照时间，用于显示实时状态和个人恢复趋势。
+        NSHealthUpdateUsageDescription: 气压日记只在你主动开始测量时写入锻炼会话，用于获取 Apple Watch 实时心率。
+        NSLocalNetworkUsageDescription: 气压日记可把 Apple Watch 实时采集的 HRV 样本发送到同一 Wi-Fi 下的本机预览服务。
+        NSMicrophoneUsageDescription: 气压日记只在你点击语音输入时使用麦克风，将你说的话转换为可编辑文字。
+        NSSpeechRecognitionUsageDescription: 气压日记只在你点击语音输入时识别你的语音内容，用于填写 Apple Watch 上的问题。
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        WKBackgroundModes:
+          - workout-processing
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mini.pressurediary.watchkitapp
         PRODUCT_NAME: PressureDiary Watch App
-        INFOPLIST_FILE: Config/Watch-Info.plist
         CODE_SIGN_ENTITLEMENTS: Config/Watch.entitlements
         TARGETED_DEVICE_FAMILY: "4"
         SKIP_INSTALL: YES
-        WK_COMPANION_APP_BUNDLE_IDENTIFIER: com.mini.pressurediary
         WATCHOS_DEPLOYMENT_TARGET: "26.0"
         SDKROOT: watchos
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
