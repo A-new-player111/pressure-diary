@@ -4,7 +4,9 @@ import SwiftUI
 #if canImport(Speech)
 import Speech
 #endif
+#if canImport(AVFoundation)
 import AVFoundation
+#endif
 
 /// A four-page Watch experience: measurement, Apple Health summary, AI advice,
 /// and a DeepSeek follow-up chat. Swipe or turn the Digital Crown to move between pages.
@@ -538,7 +540,7 @@ private struct WatchAIPage: View {
     }
 }
 
-#if canImport(Speech)
+#if canImport(Speech) && canImport(AVFoundation)
 /// Native speech-to-text for the Watch composer. The system dictation UI and
 /// hardware keyboard can also be used by focusing the TextField. This helper
 /// adds an explicit mic control for voice entry and keeps the text in the same
