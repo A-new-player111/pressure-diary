@@ -11,7 +11,6 @@ final class HealthKitService {
         let identifiers: [HKQuantityTypeIdentifier] = [
             .heartRate,
             .restingHeartRate,
-            .heartRateVariabilityRMSSD,
             .heartRateVariabilitySDNN,
             .stepCount,
             .timeInDaylight
@@ -34,7 +33,7 @@ final class HealthKitService {
         guard HKHealthStore.isHealthDataAvailable() else { throw HealthKitError.unavailable }
         var authorizationTypes = readTypes
         if let heartbeatReadType { authorizationTypes.insert(heartbeatReadType) }
-        try await withCheckedThrowingContinuation { continuation in
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             var didResume = false
             healthStore.requestAuthorization(toShare: [], read: authorizationTypes) { success, error in
                 guard !didResume else { return }
@@ -49,7 +48,7 @@ final class HealthKitService {
     /// Read the newest HealthKit RMSSD sample without a lower bound. Useful
     /// for initial population and explicit full refreshes.
     func fetchLatestHRVSample(now: Date = .now) async throws -> LatestHRVSample? {
-        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilityRMSSD) else { return nil }
+        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else { return nil }
         let predicate = HKQuery.predicateForSamples(withStart: nil, end: now, options: [])
         let sort = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]
         return try await withCheckedThrowingContinuation { continuation in
@@ -77,7 +76,7 @@ final class HealthKitService {
     /// automatic check. This distinguishes "checked now, but no new sensor
     /// reading" from real new data instead of replaying older HealthKit rows.
     func fetchLatestHRVSample(since: Date, now: Date = .now) async throws -> LatestHRVSample? {
-        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilityRMSSD) else { return nil }
+        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else { return nil }
         let predicate = HKQuery.predicateForSamples(withStart: since, end: now, options: [.strictStartDate, .strictEndDate])
         let sort = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]
         return try await withCheckedThrowingContinuation { continuation in
@@ -161,7 +160,7 @@ final class HealthKitService {
     /// check history. No RR interval or pressure value is invented here.
     func fetchRecentHRVSamples(days: Int = 14, now: Date = .now) async throws -> [LatestHRVSample] {
         let start = Calendar.current.date(byAdding: .day, value: -days, to: now) ?? now.addingTimeInterval(-Double(days) * 86_400)
-        let values = try await readQuantity(.heartRateVariabilityRMSSD, unit: HKUnit.secondUnit(with: .milli), start: start, now: now, metric: .rmssd)
+        let values = try await readQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), start: start, now: now, metric: .sdnn)
         return values.map { LatestHRVSample(timestamp: $0.date, value: $0.value, source: $0.source) }
     }
 
@@ -170,7 +169,7 @@ final class HealthKitService {
     /// entry as live sensor output.
     func fetchWatchRMSSD(start: Date, end: Date) async throws -> [LatestHRVSample] {
         guard HKHealthStore.isHealthDataAvailable() else { throw HealthKitError.unavailable }
-        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilityRMSSD) else { return [] }
+        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else { return [] }
         let boundedStart = max(start, end.addingTimeInterval(-14 * 86_400))
         let predicate = HKQuery.predicateForSamples(
             withStart: boundedStart,
@@ -220,7 +219,7 @@ final class HealthKitService {
         onSample: @escaping (LatestHRVSample) -> Void,
         onError: @escaping (Error) -> Void
     ) -> HKObserverHandle? {
-        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilityRMSSD) else { return nil }
+        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else { return nil }
         var anchor: HKQueryAnchor?
         var seen = Set<String>()
         let observer = HKObserverQuery(sampleType: type, predicate: nil) { query, completion, error in
@@ -239,23 +238,21 @@ final class HealthKitService {
             }
             self.healthStore.execute(anchored)
         }
-        healthStore.execute(observer, withCompletion: { _, _ in })
+        healthStore.execute(observer)
         return HKObserverHandle(observer: observer, healthStore: healthStore)
     }
 
     func fetchReadings(days: Int = 30, now: Date = .now) async throws -> [HRVReading] {
         let start = Calendar.current.date(byAdding: .day, value: -days, to: now) ?? now.addingTimeInterval(-Double(days) * 86_400)
-        async let rmssd = readQuantity(.heartRateVariabilityRMSSD, unit: HKUnit.secondUnit(with: .milli), start: start, now: now, metric: .rmssd, watchOnly: true)
         async let sdnn = readQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), start: start, now: now, metric: .sdnn, watchOnly: true)
         async let heartRate = readQuantity(.heartRate, unit: HKUnit.count().unitDivided(by: HKUnit.minute()), start: start, now: now, metric: .heartRate, watchOnly: true)
         async let resting = readQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: HKUnit.minute()), start: start, now: now, metric: .restingHeartRate, watchOnly: true)
-        let (rmssdValues, sdnnValues, heartRateValues, restingValues) = try await (rmssd, sdnn, heartRate, resting)
+        let (sdnnValues, heartRateValues, restingValues) = try await (sdnn, heartRate, resting)
 
-        let all = rmssdValues + sdnnValues + heartRateValues + restingValues
+        let all = sdnnValues + heartRateValues + restingValues
         let grouped = Dictionary(grouping: all) { Calendar.current.startOfDay(for: $0.date) }
         return grouped.keys.sorted(by: >).map { day in
             let values = grouped[day] ?? []
-            let rmssdValue = values.filter { $0.metric == .rmssd }.map(\.value).last
             let sdnnValue = values.filter { $0.metric == .sdnn }.map(\.value).last
             let restingValue = values.filter { $0.metric == .restingHeartRate }.map(\.value).last
             let heartRateSamples = values.filter { $0.metric == .heartRate }
@@ -263,7 +260,7 @@ final class HealthKitService {
             return HRVReading(
                 date: day,
                 source: "Apple Health / HealthKit",
-                rmssd: rmssdValue,
+                rmssd: nil,
                 sdnn: sdnnValue,
                 heartRate: averageHeartRate,
                 restingHeartRate: restingValue,
@@ -394,7 +391,7 @@ final class HealthKitService {
                 guard !didResume else { return }
                 didResume = true
                 if let error { continuation.resume(throwing: error); return }
-                let values = (samples as? [HKQuantitySample] ?? []).compactMap { sample in
+                let values = (samples as? [HKQuantitySample] ?? []).compactMap { (sample: HKQuantitySample) -> DatedValue? in
                     if watchOnly && !self.isAppleWatchSource(sample) { return nil }
                     return DatedValue(
                         date: sample.startDate,
@@ -456,7 +453,7 @@ final class HealthKitService {
                 if let error { continuation.resume(throwing: error); return }
                 let typed = samples as? [HKCategorySample] ?? []
                 let segments: [RawSleepSegment] = typed.compactMap { sample in
-                    let value = HKCategoryValueSleepAnalysis(rawValue: sample.value)
+                    guard let value = HKCategoryValueSleepAnalysis(rawValue: sample.value) else { return nil }
                     let isAsleep = value == .asleepUnspecified || value == .asleepCore || value == .asleepDeep || value == .asleepREM
                     guard isAsleep else { return nil }
                     return RawSleepSegment(start: sample.startDate, end: sample.endDate, value: value)
@@ -509,7 +506,7 @@ final class HealthKitService {
         // Newer HealthKit revisions can expose the hardware model while the
         // display name is localized. Only trust model identifiers that start
         // with "Watch" (e.g. Watch7,1); do not match unrelated names.
-        let model = sample.device?.model.lowercased() ?? ""
+        let model = (sample.device?.model ?? "").lowercased()
         if model.hasPrefix("watch") || model.contains("applewatch") {
             return true
         }

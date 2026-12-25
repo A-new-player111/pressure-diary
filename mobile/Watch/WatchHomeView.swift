@@ -14,7 +14,7 @@ struct WatchHomeView: View {
     @StateObject private var controller = WatchSessionController()
     @State private var showDetails = false
     @State private var hasMeasurementAttempt = false
-    @State private var page = 0
+    @State private var page = 0.0
 
     private var mood: WatchPressureMood {
         WatchPressureMood(rmssd: controller.state.rmssd)

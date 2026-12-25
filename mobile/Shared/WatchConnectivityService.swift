@@ -134,7 +134,6 @@ final class WatchConnectivityService: NSObject, ObservableObject {
     private func deliverChatRequest(_ data: Data, through session: WCSession) {
         if session.isReachable {
             session.sendMessage(["aiChatRequest": data], replyHandler: nil) { [weak self] error in
-                guard error != nil else { return }
                 // Retry through the durable queue if the interactive message
                 // could not be delivered after WCSession reported reachability.
                 DispatchQueue.main.async {
@@ -172,7 +171,7 @@ final class WatchConnectivityService: NSObject, ObservableObject {
         }
         if session.isReachable {
             session.sendMessage(["aiChatTranscript": data], replyHandler: nil)
-            return
+            return true
         }
         // Application context stores only the latest bounded snapshot, so an
         // offline Watch can catch up without replaying an ever-growing queue.
@@ -297,7 +296,7 @@ extension WatchConnectivityService: WCSessionDelegate {
             }
             if let pending = self.pendingChatTranscriptData {
                 self.pendingChatTranscriptData = nil
-                self.deliverChatTranscript(pending, through: session)
+                self.deliverChatTranscriptDurably(pending, through: session)
             }
         }
     }

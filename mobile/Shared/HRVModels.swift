@@ -507,7 +507,7 @@ public struct WatchHealthSummary: Codable, Equatable, Sendable {
         } else {
             resolvedLastAutoCheckAt = self.lastAutoCheckAt
         }
-        WatchHealthSummary(
+        return WatchHealthSummary(
             generatedAt: generatedAt,
             hrvTrend: hrvTrend,
             hrvBaseline: hrvBaseline,

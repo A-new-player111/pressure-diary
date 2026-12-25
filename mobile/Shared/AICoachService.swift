@@ -264,6 +264,11 @@ struct AICoachChatResponseEnvelope: Decodable {
     let data: AICoachChatResponsePayload
 }
 
+struct AICoachResponseEnvelope: Decodable {
+    let ok: Bool
+    let data: AICoachPlan
+}
+
 struct AICoachChatResponsePayload: Decodable {
     let reply: String
     let model: String?
@@ -802,7 +807,7 @@ final class AICoachService {
         }
         let (data, response) = try await perform(request)
         guard (200..<300).contains(response.statusCode) else {
-            throw decodedServerError(data: data, status: response.statusCode)
+            throw decodedServerError(data, status: response.statusCode)
         }
         do {
             let envelope = try decoder.decode(AICoachChatResponseEnvelope.self, from: data)
@@ -855,8 +860,8 @@ final class AICoachService {
         // inside the final user message.
         let messages: [[String: String]] = [
             ["role": "system", "content": Self.chatInstructions(contextText: contextText)],
-            *history.map { ["role": $0.role, "content": $0.content] },
-            ["role": "user", "content": userPrompt],
+        ] + history.map { ["role": $0.role, "content": $0.content] } + [
+            ["role": "user", "content": userPrompt]
         ]
         var payload: [String: Any] = [
             "model": model,

@@ -3,7 +3,7 @@ import Combine
 #if canImport(AppKit)
 import AppKit
 #endif
-#if canImport(UIKit)
+#if os(iOS)
 import UIKit
 #endif
 
@@ -231,10 +231,10 @@ final class RecoveryStore: ObservableObject {
         checks.removeAll { $0.sourceTimestamp == sample.timestamp }
         checks.insert(record, at: 0)
         watchState.healthSummary = watchState.healthSummary.with(
-            pressureChecks: Array(checks.prefix(180)),
             latestHRV: sample.value,
             pressureScore: classification.score,
             pressureStatus: classification.status,
+            pressureChecks: Array(checks.prefix(180)),
             setLastAutoCheckAt: record.checkedAt
         )
         watchState.vitals = CurrentVitals(
@@ -692,8 +692,9 @@ final class RecoveryStore: ObservableObject {
         completedChatRequestIds.insert(requestId)
         completedChatRequestOrder.append(requestId)
         if completedChatRequestOrder.count > 100 {
-            let expired = completedChatRequestOrder.removeFirst(completedChatRequestOrder.count - 50)
-            completedChatRequestIds.remove(expired)
+            let expired = Array(completedChatRequestOrder.prefix(completedChatRequestOrder.count - 50))
+            completedChatRequestOrder.removeFirst(expired.count)
+            completedChatRequestIds.subtract(expired)
         }
     }
 
@@ -714,7 +715,7 @@ final class RecoveryStore: ObservableObject {
             Task { @MainActor [weak self] in await self?.runAutomaticPressureCheck() }
         }
         if backgroundObserver == nil {
-            #if canImport(UIKit)
+            #if os(iOS)
             backgroundObserver = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor [weak self] in await self?.runAutomaticPressureCheck() }
             }
@@ -795,10 +796,10 @@ final class RecoveryStore: ObservableObject {
         checks.sort { $0.sourceTimestamp > $1.sourceTimestamp }
         checks = Array(checks.prefix(180))
         watchState.healthSummary = watchState.healthSummary.with(
-            pressureChecks: checks,
             latestHRV: record.hrv,
             pressureScore: record.pressureScore,
             pressureStatus: record.pressureStatus,
+            pressureChecks: checks,
             setLastAutoCheckAt: record.checkedAt
         )
         lastProcessedHRVTimestamp = record.sourceTimestamp

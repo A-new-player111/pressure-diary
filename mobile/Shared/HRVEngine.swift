@@ -75,7 +75,7 @@ public enum HRVEngine {
         }
         let current = todayValues.isEmpty ? nil : median(todayValues)
         let baseline = dailyValues.count >= minimumBaselineDays ? median(dailyValues) : nil
-        let delta = if let current, let baseline, baseline != 0 {
+        let delta: Double? = if let current, let baseline, baseline != 0 {
             (current - baseline) / baseline * 100
         } else {
             nil
@@ -117,7 +117,7 @@ public enum HRVEngine {
             HRVMetric.sdnn: sdnn.deltaPercent,
             HRVMetric.restingHeartRate: rhr.deltaPercent,
         ]
-        let rhrDelta = if hasRHR { (rhr.value ?? 0) - (rhr.baseline ?? 0) } else { nil }
+        let rhrDelta: Double? = if hasRHR { (rhr.value ?? 0) - (rhr.baseline ?? 0) } else { nil }
 
         guard availableDays >= minimumBaselineDays, hasHRV || hasRHR else {
             return PressureTrend(
