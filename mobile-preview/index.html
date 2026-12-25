@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#091016">
+  <title>气压日记 · iPhone / Apple Watch 预览</title>
+  <link rel="stylesheet" href="./styles.css?v=63-profile-icon-name">
+</head>
+<body>
+  <main class="preview-shell">
+    <header class="preview-topbar">
+      <div class="preview-brand"><span class="preview-brand-mark"><i></i><i></i><i></i></span><strong>气压日记</strong><span>LOCAL FRONTEND BUILD</span></div>
+      <div class="preview-topbar-right"><span class="preview-status" id="preview-data-status"><i></i><span id="preview-data-status-label">导出样本 · 非实时</span></span><span class="preview-build">v0.3 · 12:24</span></div>
+    </header>
+
+    <section class="preview-toolbar">
+      <div>
+        <p class="kicker">PERSONAL SIGNAL CONSOLE</p>
+        <h1 id="preview-heading">先看信号，再决定今天的节奏。</h1>
+      </div>
+      <div class="device-switch" role="tablist" aria-label="设备预览">
+        <button class="device-tab is-active" data-device="phone" role="tab" aria-selected="true" aria-controls="phone-panel"><span class="device-icon">▯</span> iPhone</button>
+        <button class="device-tab" data-device="watch" role="tab" aria-selected="false" aria-controls="watch-panel"><span class="device-icon">◉</span> Apple Watch</button>
+      </div>
+    </section>
+
+    <section class="device-stage">
+      <div class="stage-label stage-label-left"><span class="stage-cross"></span><span>HEALTHKIT / LOCAL ONLY</span></div>
+      <div class="stage-label stage-label-right"><span>RR INTERVALS</span><span class="stage-signal-dot"></span></div>
+
+      <div class="device-shell phone-shell is-visible" data-screen="phone" id="phone-panel" role="tabpanel" aria-hidden="false" tabindex="-1">
+        <div class="phone-speaker"></div>
+        <div class="device-screen phone-screen">
+          <div class="phone-statusbar"><span>9:41</span><span>▮▮▮ ◉</span></div>
+          <div class="phone-content">
+            <section class="phone-view is-active" data-phone-view="today" tabindex="-1" aria-hidden="false">
+              <div class="screen-heading morning-heading">
+                <div><span class="eyebrow">THURSDAY · 12月24日</span><h2>早上好</h2><p>把今天的状态，放在最重要的位置。</p></div>
+                <button class="nav-icon" aria-label="打开设置" data-phone-nav="settings">···</button>
+              </div>
+
+              <section class="morning-hero">
+                <div class="morning-hero-top"><span><i></i>今日恢复状态</span><small>07:12 · 静息</small></div>
+                <div class="morning-hero-main">
+                  <div class="hero-score"><strong>78</strong><span>状态不错</span><small>比基线提升 23%</small></div>
+                  <div class="hero-orb" aria-label="身体恢复平衡示意图">
+                    <span class="orb-ring orb-ring-one"></span>
+                    <span class="orb-ring orb-ring-two"></span>
+                    <span class="orb-core"><b>62</b><small>HRV</small></span>
+                  </div>
+                </div>
+                <div class="morning-hero-wave"><svg viewBox="0 0 300 32" preserveAspectRatio="none" role="img" aria-label="今日 HRV 趋势线"><path d="M0 22 C16 21 25 12 42 16 S67 26 85 18 S108 8 129 15 S155 26 178 17 S207 7 229 14 S254 23 274 13 S292 12 300 9"></path></svg></div>
+                <div class="hero-insight"><span>身体正在回到平衡区间</span><b>继续保持今天的节奏</b></div>
+              </section>
+
+              <div class="section-heading"><span>身体小结</span><button data-phone-nav="trend">查看完整趋势 <b>›</b></button></div>
+              <section class="day-glance-grid">
+                <button type="button" class="day-glance day-glance-sleep" data-phone-detail="sleep" aria-label="查看昨夜睡眠详情"><div class="glance-icon">☾</div><span>昨夜睡眠</span><strong>7h 10m</strong><small>恢复良好</small></button>
+                <button type="button" class="day-glance day-glance-steps" data-phone-detail="steps" aria-label="查看今日步数详情"><div class="glance-icon">↗</div><span>今日步数</span><strong>7,554</strong><small>已经动起来</small></button>
+              </section>
+
+              <section class="ai-coach-card" id="ai-coach-card" aria-labelledby="ai-coach-title" aria-busy="false">
+                <div class="ai-coach-head">
+                  <div class="ai-coach-orb" aria-hidden="true"><span></span><i></i><i></i></div>
+                  <div class="ai-coach-heading">
+                    <span class="ai-coach-kicker"><i></i> AI DAILY COACH</span>
+                    <h3 id="ai-coach-title">今天的节奏，让 AI 帮你排</h3>
+                    <p>结合 HRV、心率与睡眠，给出今天的状态解读和运动建议。</p>
+                  </div>
+                  <button type="button" class="ai-coach-refresh" id="ai-coach-refresh" aria-label="AI 今日教练说明" aria-expanded="false">i</button>
+                </div>
+                <div class="ai-coach-context" id="ai-coach-context">
+                  <span><i></i>点击生成后使用当前健康摘要</span>
+                  <span id="ai-coach-source">Apple Health 导出样本</span>
+                </div>
+                <div class="ai-coach-result" id="ai-coach-result" aria-live="polite">
+                  <div class="ai-coach-empty">
+                    <span class="ai-coach-spark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+                    <div><strong>今天适合怎么练？</strong><p>AI 会先看恢复状态，再给出一份低风险、能执行的小计划。</p></div>
+                  </div>
+                </div>
+                <button type="button" class="ai-coach-cta" id="ai-coach-generate">
+                  <span class="ai-coach-cta-icon">✦</span>
+                  <span><strong>生成我的今日计划</strong><small>只发送汇总数值，点击后才会调用 AI</small></span>
+                  <b>→</b>
+                </button>
+                <p class="ai-coach-privacy"><span>⌁</span> 不上传姓名、定位或原始波形；AI 建议不是医疗诊断。</p>
+              </section>
+
+              <section class="watch-entry-card">
+                <button class="watch-launch" id="open-watch"><span class="watch-mark">◉</span><span><b>在 Apple Watch 上测量</b><small id="watch-launch-copy">打开手腕端的实时 HRV 界面</small></span><strong>›</strong></button>
+              </section>
+              <section class="load-panel load-panel-refined"><div class="load-copy"><div class="panel-kicker"><span>身体负荷</span><b>34 / 100</b></div><h3>接近个人基线</h3><p>26 个有效日期 · HRV 与静息心率均已参与估计</p><div class="load-bar"><i style="width:34%"></i><span></span></div></div><button class="load-why" id="load-why" aria-expanded="false">为什么 <b>+</b></button><div class="load-explain" id="load-explain">这是生理趋势提示，不是心理压力诊断。它只比较你自己的 HRV 与静息心率基线。</div></section>
+            </section>
+
+            <section class="phone-view" data-phone-view="trend" tabindex="-1" aria-hidden="true">
+              <div class="screen-heading"><div><span class="eyebrow">YOUR BASELINE</span><h2>趋势</h2></div><span class="view-status">26 天 · 有效</span></div>
+              <section class="overview-hero trend-hero">
+                <div><span class="eyebrow">14 天中位 HRV</span><strong>62 <em>ms</em></strong><p>比你的个人基线高 23%</p></div>
+                <div class="overview-badge">↗<span>正在回升</span></div>
+                <svg class="overview-spark" viewBox="0 0 280 52" preserveAspectRatio="none" aria-hidden="true"><path d="M2 42 C18 38 28 43 44 33 S70 38 88 30 S111 20 130 27 S155 36 176 25 S199 12 221 20 S245 26 262 13 S273 10 278 8"></path></svg>
+              </section>
+
+              <section class="trend-panel trend-panel-refined">
+                <div class="panel-heading"><div><span class="eyebrow">RMSSD / BASELINE</span><h3>个人 HRV 曲线</h3></div><div class="range-switch" role="group" aria-label="趋势范围"><button data-range="7">7D</button><button class="is-active" data-range="14">14D</button><button data-range="30">30D</button></div></div>
+                <div class="chart-wrap"><svg class="trend-chart" viewBox="0 0 330 170" role="img" aria-label="完整 HRV 趋势图"><rect x="0" y="56" width="330" height="44" class="baseline-band"></rect><line x1="0" x2="330" y1="42" y2="42" class="chart-grid"></line><line x1="0" x2="330" y1="92" y2="92" class="chart-grid"></line><line x1="0" x2="330" y1="143" y2="143" class="chart-grid"></line><path d="M5 124 C22 115 35 130 51 119 S78 94 96 109 S117 139 134 113 S162 75 179 88 S201 111 220 87 S247 70 263 86 S289 110 306 76 S320 61 326 59" class="baseline-line"></path><path d="M5 121 C22 107 35 121 51 105 S78 73 96 92 S117 123 134 98 S162 58 179 72 S201 94 220 67 S247 43 263 61 S289 87 306 51 S320 42 326 34" class="signal-line"></path><circle cx="326" cy="34" r="4" class="chart-dot"></circle></svg><div class="chart-axis"><span>12/11</span><span>12/17</span><span>12/24</span></div></div>
+              </section>
+              <section class="trend-facts"><div><span>最高</span><strong>68 <em>ms</em></strong><small>12月22日</small></div><div><span>最低</span><strong>43 <em>ms</em></strong><small>12月14日</small></div><div><span>个人基线</span><strong>50 <em>ms</em></strong><small>滚动 7 天</small></div></section>
+              <div class="data-note"><span class="note-icon">i</span><p>趋势只使用导入到 HealthKit 的有效记录。没有有效 RR 间期的日期不会被填成 HRV。</p></div>
+            </section>
+
+            <section class="phone-view" data-phone-view="journal" tabindex="-1" aria-hidden="true">
+              <div class="screen-heading"><div><span class="eyebrow">DAILY CONTEXT</span><h2>记录今天</h2></div><span class="view-status">12月24日</span></div>
+              <section class="journal-intro journal-intro-redesign"><span class="journal-date">星期四 · 今日状态</span><h3>今天感觉怎么样？</h3><p>给身体信号加一点生活背景，不用追求完美记录。</p></section>
+              <section class="journal-block mood-block"><div class="journal-block-head"><div><span>主观状态</span><small>选一个最接近的</small></div><span class="journal-saved" id="journal-saved">未记录</span></div><div class="mood-grid"><button data-mood="低电量"><span>🪫</span>低电量</button><button data-mood="平稳"><span>🍃</span>平稳</button><button data-mood="不错"><span>☀️</span>不错</button><button data-mood="很强"><span>⚡️</span>很强</button></div></section>
+              <section class="journal-block sleep-summary-block"><div class="journal-block-head"><div><span>昨夜睡眠</span><small>Apple Health</small></div><strong>7h 10m</strong></div><div class="sleep-bar"><i style="width:82%"></i></div><div class="sleep-meta"><span>深睡 1h 48m</span><span>REM 1h 56m</span><span>恢复良好</span></div></section>
+              <section class="journal-block caffeine-block"><div class="journal-block-head"><div><span>咖啡因</span><small>今天是否摄入</small></div><button class="toggle" id="caffeine-toggle" aria-pressed="false"><i></i><span>无</span></button></div><p class="journal-help">咖啡因可能影响当天 HRV 和夜间恢复。</p></section>
+              <button class="journal-save" id="journal-save">保存今天的记录</button>
+            </section>
+
+            <section class="phone-view" data-phone-view="settings" tabindex="-1" aria-hidden="true">
+              <div class="screen-heading"><div><span class="eyebrow">LOCAL DEVICE</span><h2>连接与隐私</h2></div><span class="view-status">仅本机</span></div>
+              <details class="ai-mobile-config" aria-label="iPhone DeepSeek 配置预览">
+                <summary class="ai-mobile-config-head">
+                  <div class="connection-icon ai-config-icon">✦</div>
+                  <div><strong>AI 今日教练</strong><p id="preview-deepseek-summary">DeepSeek 未配置</p></div>
+                  <span class="ai-mobile-badge" id="preview-deepseek-badge">未配置</span>
+                  <span class="ai-mobile-chevron" aria-hidden="true">›</span>
+                </summary>
+                <div class="ai-mobile-config-body">
+                  <p class="ai-mobile-subtitle">手机直连 DeepSeek · 点击栏位展开设置</p>
+                  <label class="ai-mobile-field"><span>API Key</span><input id="preview-deepseek-key" type="password" placeholder="••••••••••••••••" autocomplete="off" spellcheck="false" inputmode="text" aria-label="DeepSeek API Key（只在本机内存中验证）"></label>
+                  <div class="ai-mobile-row">
+                    <label class="ai-mobile-field"><span>模型</span><select id="preview-deepseek-model"><option>deepseek-flash</option><option>deepseek-v4-pro</option></select></label>
+                    <label class="ai-mobile-field"><span>API 地址</span><input id="preview-deepseek-base" value="https://api.deepseek.com" autocomplete="off" spellcheck="false"></label>
+                  </div>
+                  <div class="ai-mobile-actions">
+                    <button type="button" class="ai-mobile-save" id="preview-deepseek-save">保存并验证</button>
+                    <button type="button" class="ai-mobile-delete" id="preview-deepseek-clear" disabled>删除 Key</button>
+                  </div>
+                  <p class="ai-mobile-hint" id="preview-deepseek-status">Key 仅保存在当前本机服务内存；不会写入磁盘、浏览器存储或返回页面。</p>
+                </div>
+              </details>
+              <section class="connection-card ios-row"><div class="connection-icon health-icon">♥</div><div><strong>Apple Health</strong><p>HRV、心率、睡眠和活动</p></div><span class="connection-ok">已连接</span></section>
+              <section class="connection-card ios-row"><div class="connection-icon watch-icon">◉</div><div><strong>Apple Watch</strong><p id="settings-watch-copy">等待实时测量</p></div><span class="connection-ok" id="settings-watch-state">已配对</span></section>
+              <section class="privacy-panel privacy-redesign"><span class="eyebrow">YOUR DATA STAYS HERE</span><h3>你的数据只留在本机</h3><p>不上传云端，也不会把普通心率直接当作 HRV。只有拿到足够的 RR/NN 间期才计算 RMSSD。</p><div class="privacy-row"><span>HealthKit 读取</span><b>开启</b></div><div class="privacy-row"><span>云端同步</span><b>关闭</b></div></section>
+              <button class="export-button">导出本地分析 <span>›</span></button>
+              <p class="settings-footnote">气压日记 · Personal Build · 本地个人版本</p>
+            </section>
+
+            <section class="phone-view ai-consult-view" data-phone-view="consult" tabindex="-1" aria-hidden="true">
+              <section class="consult-chat-panel" aria-label="AI 咨询内容">
+                <div class="consult-chat-scroll" id="phone-consult-scroll" aria-live="polite">
+                  <div class="consult-empty" id="phone-consult-empty">
+                    <span class="consult-empty-avatar" aria-hidden="true">LU</span>
+                    <strong>想问什么，都可以聊</strong>
+                    <p>健康、学习、写作、生活规划，或任何好奇的问题。</p>
+                  </div>
+                  <div class="consult-messages" id="phone-consult-messages"></div>
+                  <div class="consult-loading" id="phone-consult-loading" hidden><span class="watch-ai-loader" aria-hidden="true"></span><span>DeepSeek 正在思考…</span></div>
+                </div>
+                <div class="consult-error" id="phone-consult-error" role="alert" hidden></div>
+                <div class="consult-prompts" id="phone-consult-prompts">
+                  <button type="button" data-phone-consult-prompt="今天适合怎么练？">今天适合怎么练？</button>
+                  <button type="button" data-phone-consult-prompt="帮我规划今晚">帮我规划今晚</button>
+                  <button type="button" data-phone-consult-prompt="怎么快速放松？">怎么快速放松？</button>
+                  <button type="button" data-phone-consult-prompt="讲个冷知识">讲个冷知识</button>
+                </div>
+                <form class="consult-composer" id="phone-consult-form">
+                  <input id="phone-consult-input" type="text" maxlength="600" autocomplete="off" placeholder="输入你想问的问题…" aria-label="向 AI 咨询提问">
+                  <button type="submit" id="phone-consult-send" aria-label="发送问题">↑</button>
+                </form>
+              </section>
+            </section>
+
+          </div>
+          <nav class="phone-tabbar" aria-label="底部导航"><button class="is-active" data-phone-nav="today"><span>◉</span><b>今天</b></button><button data-phone-nav="trend"><span>⌁</span><b>趋势</b></button><button data-phone-nav="consult"><span>✦</span><b>AI 咨询</b></button><button data-phone-nav="journal"><span>＋</span><b>记录</b></button><button data-phone-nav="settings"><span>⚙</span><b>设置</b></button></nav>
+          <div class="phone-home-indicator"></div>
+          <section class="phone-detail-layer" id="phone-detail-layer" role="dialog" aria-modal="true" aria-label="健康详情" aria-hidden="true">
+            <div class="phone-detail-scroll" id="phone-detail-scroll" tabindex="0" aria-live="polite"></div>
+          </section>
+        </div>
+      </div>
+      <div class="device-shell watch-shell" data-screen="watch" id="watch-panel" role="tabpanel" aria-hidden="true" tabindex="-1">
+        <div class="watch-crown"></div>
+        <div class="watch-case">
+          <div class="watch-screen" id="watch-pages" tabindex="0" aria-label="Apple Watch 页面，可向上滑动或转动右侧表冠切换">
+            <section class="watch-page is-active" data-watch-page="0" aria-hidden="false">
+              <div class="watch-topline"><span class="watch-mini-brand"><i></i> HRV</span><span id="watch-connection">已连接</span></div>
+              <div class="watch-heading"><span id="watch-session-title">今天感觉怎么样？</span><small id="watch-clock">12:24</small></div>
+              <section class="watch-mascot-zone">
+              <button id="watch-measure" class="watch-action" aria-pressed="false" aria-label="点击角色测量当前压力">
+                <img id="watch-mascot-image" class="watch-mascot-image" src="./assets/mascots/lulu-idle-a.gif" alt="噜噜动态图 · idle" decoding="async">
+                <span class="watch-mascot" aria-hidden="true" hidden>
+                  <span class="mascot-ear mascot-ear-left"></span>
+                  <span class="mascot-ear mascot-ear-right"></span>
+                  <span class="mascot-horn mascot-horn-left"></span>
+                  <span class="mascot-horn mascot-horn-right"></span>
+                  <span class="mascot-face">
+                    <span class="mascot-eye mascot-eye-left"></span>
+                    <span class="mascot-eye mascot-eye-right"></span>
+                    <span class="mascot-cheek mascot-cheek-left"></span>
+                    <span class="mascot-cheek mascot-cheek-right"></span>
+                    <span class="mascot-mouth"></span>
+                  </span>
+                  <span class="mascot-belly"></span>
+                </span>
+                <span class="watch-button-copy">轻点角色开始</span>
+              </button>
+              <div class="watch-pressure-copy" aria-live="polite">
+                <strong id="watch-pressure-label">快来测一下当前的状态</strong>
+                <span id="watch-pressure-detail">点一下角色，看看今天的压力</span>
+                <span class="watch-result-inline"><b id="watch-hrv">—</b><small>ms</small></span>
+              </div>
+              </section>
+              <section class="watch-pressure-meter" aria-label="压力状态区间">
+              <div class="watch-spectrum"><i id="watch-spectrum-marker"></i></div>
+              <div class="watch-spectrum-labels"><span>压力高</span><span>毫无压力</span></div>
+              </section>
+            <div class="watch-state-copy" aria-live="polite"><strong id="watch-state">等待开始</strong><small id="watch-state-detail">轻点噜噜获取一次状态</small></div>
+            <div class="watch-wave-wrap"><svg class="watch-wave" viewBox="0 0 180 44" preserveAspectRatio="none" role="img" aria-label="实时心率波形"><path id="watch-wave-path" d="M0 25 L8 24 L14 26 L22 20 L28 24 L35 22 L44 27 L52 19 L60 25 L68 17 L76 23 L84 21 L91 28 L99 18 L107 24 L116 20 L124 26 L133 17 L141 23 L150 21 L158 27 L166 19 L180 23"></path></svg></div>
+            <section class="watch-progress" style="--progress:0" aria-live="polite">
+              <div class="watch-progress-head"><span id="watch-progress-label">准备开始</span><b id="watch-progress-value">0%</b></div>
+              <div class="watch-progress-track"><i></i></div>
+            </section>
+              <button class="watch-detail" id="watch-detail">保持手腕放松 <span>i</span></button>
+            </section>
+
+            <section class="watch-page watch-data-page" data-watch-page="1" aria-hidden="true">
+              <div class="watch-topline"><span class="watch-mini-brand"><i></i> 今日概览</span><span>HEALTHKIT</span></div>
+              <div class="watch-heading"><span>身体与生活</span><small>12月24日</small></div>
+
+              <button type="button" class="watch-health-card watch-trend-card watch-health-link" data-watch-detail="hrv" aria-label="查看 HRV 趋势详情与历史记录">
+                <div class="watch-health-card-head"><span>HRV 趋势 <b class="watch-detail-arrow">›</b></span><strong><b id="watch-trend-latest">19</b> ms</strong></div>
+                <svg class="watch-trend-chart" viewBox="0 0 250 76" preserveAspectRatio="none" role="img" aria-label="最近十四天 HRV 趋势图">
+                  <defs><linearGradient id="watch-trend-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#74b9ff" stop-opacity=".34"/><stop offset="1" stop-color="#74b9ff" stop-opacity="0"/></linearGradient></defs>
+                  <line x1="0" y1="32" x2="250" y2="32" class="watch-baseline-line"/>
+                  <path id="watch-trend-area" d="M2 42 C20 47 31 67 43 61 S65 48 83 44 S107 44 125 48 S147 57 166 47 S190 45 209 51 S235 50 248 39 L248 76 L2 76 Z" fill="url(#watch-trend-fill)"/>
+                  <path id="watch-trend-path" d="M2 42 C20 47 31 67 43 61 S65 48 83 44 S107 44 125 48 S147 57 166 47 S190 45 209 51 S235 50 248 39" class="watch-trend-line"/>
+                  <circle id="watch-trend-dot" cx="248" cy="39" r="4" class="watch-trend-dot"/>
+                </svg>
+                <div class="watch-chart-foot"><span>近 14 天有记录日期</span><span>个人基线 26.5 ms</span></div>
+              </button>
+
+              <div class="watch-health-grid">
+                <button type="button" class="watch-health-card watch-pressure-card watch-health-link" data-watch-detail="pressure" aria-label="查看实时压力与每半小时检测历史">
+                  <div class="watch-metric-head"><span>实时压力 <b class="watch-detail-arrow">›</b></span><i></i></div>
+                  <strong id="watch-pressure-value">29</strong><small>/100</small>
+                  <p id="watch-pressure-value-detail">今日中位数 33.2 ms，高于基线 26.5 ms</p>
+                  <div class="watch-mini-meter"><i id="watch-pressure-value-bar" style="width:29%"></i></div>
+                  <span class="watch-derived-note">个人基线趋势估算</span>
+                </button>
+                <button type="button" class="watch-health-card watch-health-link" data-watch-detail="sleep" aria-label="查看睡眠评分与睡眠阶段详情">
+                  <div class="watch-metric-head"><span>睡眠评分 <b class="watch-detail-arrow">›</b></span><i class="moon">☾</i></div>
+                  <strong id="watch-sleep-score">88</strong><small>分</small>
+                  <p id="watch-sleep-duration">7小时10分</p>
+                  <div class="watch-mini-meter purple"><i id="watch-sleep-bar" style="width:88%"></i></div>
+                  <span class="watch-derived-note">时长与阶段估算</span>
+                </button>
+                <button type="button" class="watch-health-card watch-health-link" data-watch-detail="activity" aria-label="查看步数与晒太阳时间详情">
+                  <div class="watch-metric-head"><span>步数 <b class="watch-detail-arrow">›</b></span><i class="steps">⌁</i></div>
+                  <strong id="watch-steps-value">7,554</strong><small>步</small>
+                  <p>今日累计</p>
+                  <div class="watch-mini-meter amber"><i style="width:76%"></i></div>
+                  <span class="watch-derived-note">Apple Health</span>
+                </button>
+                <button type="button" class="watch-health-card watch-health-link" data-watch-detail="activity" aria-label="查看晒太阳时间详情">
+                  <div class="watch-metric-head"><span>晒太阳 <b class="watch-detail-arrow">›</b></span><i class="sun">☼</i></div>
+                  <strong id="watch-daylight-value">24</strong><small>分钟</small>
+                  <p>今日累计</p>
+                  <div class="watch-mini-meter sun-meter"><i style="width:40%"></i></div>
+                  <span class="watch-derived-note">Time in Daylight</span>
+                </button>
+              </div>
+              <div class="watch-page-hint"><button type="button" data-watch-page="0">↑ 返回测量</button><button type="button" data-watch-page="2">AI 建议 ↓</button></div>
+            </section>
+
+            <section class="watch-page watch-ai-page" data-watch-page="2" aria-hidden="true">
+              <div class="watch-topline"><span class="watch-mini-brand"><i></i> AI 教练</span><span id="watch-ai-source">DeepSeek</span></div>
+              <div class="watch-heading"><span>今日建议</span><small id="watch-ai-time">等待生成</small></div>
+              <div class="watch-ai-scroll" id="watch-ai-content" aria-live="polite">
+                <div class="watch-ai-empty">
+                  <span class="watch-ai-spark" aria-hidden="true">✦</span>
+                  <strong>先在 iPhone 生成今日计划</strong>
+                  <p>AI 会结合 HRV、睡眠和活动给出状态解读与运动建议。</p>
+                </div>
+              </div>
+              <div class="watch-page-hint"><button type="button" data-watch-page="1">↑ 返回概览</button><button type="button" data-watch-page="3">DeepSeek 对话 ↓</button><button type="button" class="watch-ai-request" id="watch-ai-request">AI 建议</button></div>
+            </section>
+
+            <section class="watch-page watch-chat-page" data-watch-page="3" aria-hidden="true">
+              <div class="watch-topline"><span class="watch-mini-brand"><i></i> DeepSeek</span></div>
+              <div class="watch-heading"><span>问问 DeepSeek</span></div>
+              <div class="watch-chat-scroll" id="watch-chat-scroll" aria-live="polite">
+                <div class="watch-chat-empty" id="watch-chat-empty">
+                  <span class="watch-chat-avatar" aria-hidden="true">LU</span>
+                  <strong>想问什么，都可以聊</strong>
+                  <p>健康、学习、写作、生活规划，或任何你好奇的问题。</p>
+                </div>
+                <div class="watch-chat-messages" id="watch-chat-messages"></div>
+                <div class="watch-chat-loading" id="watch-chat-loading" hidden><span class="watch-ai-loader" aria-hidden="true"></span><span>DeepSeek 正在思考…</span></div>
+              </div>
+              <div class="watch-chat-error" id="watch-chat-error" role="alert" hidden></div>
+              <div class="watch-chat-prompts" id="watch-chat-prompts">
+                <button type="button" data-watch-chat-prompt="今天适合怎么练？">今天适合怎么练？</button>
+                <button type="button" data-watch-chat-prompt="帮我规划今晚">帮我规划今晚</button>
+                <button type="button" data-watch-chat-prompt="怎么快速放松？">怎么快速放松？</button>
+                <button type="button" data-watch-chat-prompt="讲个冷知识">讲个冷知识</button>
+              </div>
+              <form class="watch-chat-composer" id="watch-chat-form">
+                <input id="watch-chat-input" type="text" maxlength="600" autocomplete="off" placeholder="随便聊聊…" aria-label="向 DeepSeek 提问">
+                <button type="submit" id="watch-chat-send" aria-label="发送问题">↑</button>
+              </form>
+              <div class="watch-page-hint"><button type="button" data-watch-page="2">↑ 返回建议</button></div>
+            </section>
+
+            <section class="watch-detail-overlay" id="watch-detail-overlay" aria-hidden="true">
+              <header class="watch-detail-top">
+                <button type="button" id="watch-detail-back" aria-label="返回健康概览">‹ 健康概览</button>
+                <small id="watch-detail-source">Apple Health</small>
+              </header>
+              <div class="watch-detail-scroll" id="watch-detail-scroll" tabindex="0" aria-live="polite"></div>
+            </section>
+
+            <div class="watch-page-dots" aria-hidden="true"><i class="is-active" data-watch-page-dot="0"></i><i data-watch-page-dot="1"></i><i data-watch-page-dot="2"></i><i data-watch-page-dot="3"></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="watch-companion" aria-live="polite">
+      <div class="watch-companion-card"><span>APPLE WATCH</span><h2>拨动表冠，查看今天</h2><p>向上滑动或转动右侧滑轮，第二页查看 HRV、压力、睡眠、步数与日照，第三页查看 AI 今日建议，第四页直接和 DeepSeek 对话。</p></div>
+      <div class="watch-companion-card"><span>APPLE HEALTH · 12/24</span><div class="watch-companion-stat"><b>7,554</b><span>今日步数</span></div><div class="watch-companion-stat"><b>24 分钟</b><span>今日日照</span></div><div class="watch-companion-stat"><b>7h10m</b><span>昨夜睡眠</span></div></div>
+      <div class="watch-companion-list"><div><span>最新 RMSSD</span><b>19 ms</b></div><div><span>个人基线</span><b>26.5 ms</b></div><div><span>今日中位数</span><b>33.2 ms</b></div></div>
+    </aside>
+
+    <section class="preview-test-controls" id="preview-demo-controls" aria-label="Watch 演示数据选择">
+      <div>
+        <span class="preview-test-kicker">DEMO DATA</span>
+        <strong>选择下一次演示值</strong>
+        <small id="demo-selected-label">下一次演示：16 ms · 压力爆了</small>
+      </div>
+      <div class="preview-test-buttons">
+        <button type="button" data-demo-index="0" data-demo-rmssd="16" class="is-active"><b>16</b><span>压力爆了</span></button>
+        <button type="button" data-demo-index="1" data-demo-rmssd="18"><b>18</b><span>注意压力</span></button>
+        <button type="button" data-demo-index="2" data-demo-rmssd="24"><b>24</b><span>一丝丝压力</span></button>
+        <button type="button" data-demo-index="3" data-demo-rmssd="42"><b>42</b><span>毫无压力</span></button>
+      </div>
+    </section>
+
+    <div class="preview-page-controls" aria-label="Watch 预览翻页">
+      <button type="button" data-watch-page="0" class="is-active"><span>01</span>测量状态</button>
+      <button type="button" data-watch-page="1"><span>02</span>健康概览</button>
+      <button type="button" data-watch-page="2"><span>03</span>AI 建议</button>
+      <button type="button" data-watch-page="3"><span>04</span>DeepSeek 对话</button>
+      <small>也可以向上滑动屏幕或转动右侧表冠</small>
+    </div>
+
+    <section class="preview-auto-check" aria-label="每半小时自动检查设置">
+      <div>
+        <span>AUTO CHECK</span>
+        <strong>每 30 分钟读取最新 Apple Health HRV</strong>
+        <small id="auto-check-status">已开启 · 正在安排下一次检查</small>
+      </div>
+      <div class="preview-auto-actions">
+        <button type="button" id="auto-check-toggle" role="switch" aria-checked="true">自动检查 · 开</button>
+        <button type="button" id="auto-check-now">立即检查</button>
+      </div>
+    </section>
+
+    <div class="preview-notes"><span class="note-dot"></span><span id="preview-source-note">当前显示你提供的 Apple Health 导出样本，不是实时 Watch 数据。只有 Watch/iPhone 推送新样本后，这里才会切换为实时数据。</span></div>
+  </main>
+  <script src="./app.js?v=63-profile-icon-name"></script>
+</body>
+</html>

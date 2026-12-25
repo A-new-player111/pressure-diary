@@ -1,0 +1,52 @@
+name: build-unsigned-ipa
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Show selected Xcode and SDKs
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Generate Xcode project
+        working-directory: mobile
+        run: xcodegen generate --spec project.yml --project RecoveryLab.xcodeproj
+
+      - name: Build unsigned physical-device app
+        working-directory: mobile
+        run: |
+          xcodebuild \
+            -project RecoveryLab.xcodeproj \
+            -scheme RecoveryLab \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Validate and package IPA
+        working-directory: mobile
+        run: |
+          python3 scripts/package_unsigned_ipa.py \
+            build/device/Build/Products/Release-iphoneos/PressureDiary.app \
+            build/PressureDiary-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: PressureDiary-unsigned-ipa
+          path: |
+            mobile/build/PressureDiary-unsigned.ipa
+            mobile/build/PressureDiary-unsigned.ipa.sha256

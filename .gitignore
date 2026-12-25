@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+.env
+.env.*
+!.env.example
+mobile/RecoveryLab.xcodeproj/
+mobile/build/
+*.ipa
+mobile-preview/apple-health-summary.json
+mobile-preview/pressure-check-history.json
+static/apple-health-summary.json

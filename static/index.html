@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6f7">
+  <title>晨间 HRV · 个人恢复仪表盘</title>
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="stylesheet" href="/static/styles.css?v=11">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-block">
+        <div class="eyebrow">PERSONAL RECOVERY LAB</div>
+        <h1>晨间 HRV</h1>
+        <p>用个人基线观察恢复趋势，给今天留一点空间。</p>
+      </div>
+      <div class="header-actions">
+        <input id="file-input" type="file" accept=".zip,.csv,.json,.xml,application/zip,text/csv,application/json,application/xml,text/xml" hidden>
+        <button class="btn btn-quiet" data-action="import">导入数据</button>
+        <button class="btn btn-quiet" data-action="export">导出备份</button>
+        <button class="btn btn-primary" data-action="open-measurement">＋ 新增测量</button>
+      </div>
+    </header>
+
+    <div id="demo-ribbon" class="notice-ribbon">
+      <span class="notice-dot"></span>
+      当前使用演示数据。导入真实数据后会自动移除，也可以随时手动清除。
+      <button class="link-button" data-action="clear-demo">清除演示数据</button>
+    </div>
+
+    <nav class="tabs" aria-label="主导航">
+      <button class="tab is-active" data-view="overview">概览</button>
+      <button class="tab" data-view="measurements">测量</button>
+      <button class="tab" data-view="rhythm">心律</button>
+      <button class="tab" data-view="journal">生活日志</button>
+      <button class="tab" data-view="data">数据与设置</button>
+    </nav>
+
+    <main>
+      <section id="view-overview" class="view is-visible">
+        <div class="view-heading">
+          <div>
+            <div class="eyebrow">TODAY · <span id="today-label">—</span></div>
+            <h2>今天的身体信号</h2>
+          </div>
+          <div class="view-controls">
+            <label class="select-label" for="range-select">趋势范围</label>
+            <select id="range-select" class="select-control">
+              <option value="7">近 7 天</option>
+              <option value="14" selected>近 14 天</option>
+              <option value="30">近 30 天</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="metrics-grid">
+          <article class="metric-card metric-card-accent">
+            <div class="metric-label">恢复趋势分</div>
+            <div class="metric-main"><span id="readiness-score">—</span><small>/100</small></div>
+            <div class="metric-foot"><span id="readiness-status">等待测量</span><span id="readiness-change">—</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-label" id="hrv-card-label">HRV（RMSSD）</div>
+            <div class="metric-main"><span id="today-hrv-value">—</span><small>ms</small></div>
+            <div class="metric-foot"><span>个人基线</span><span id="hrv-baseline">—</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-label">SDNN</div>
+            <div class="metric-main"><span id="today-sdnn">—</span><small>ms</small></div>
+            <div class="metric-foot"><span>质量依据</span><span id="today-quality">—</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-label">静息心率</div>
+            <div class="metric-main"><span id="today-rhr">—</span><small>bpm</small></div>
+            <div class="metric-foot"><span>个人基线</span><span id="rhr-baseline">—</span></div>
+          </article>
+        </div>
+
+        <section id="apple-health-overview" class="panel apple-health-overview" aria-labelledby="apple-health-overview-title">
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">APPLE HEALTH · EXPORT SNAPSHOT</div>
+              <h3 id="apple-health-overview-title">今日健康概览</h3>
+            </div>
+            <span id="apple-health-overview-date" class="status-pill">读取中</span>
+          </div>
+          <div id="apple-health-overview-body" class="health-overview-body" aria-live="polite">
+            <div class="empty-state">正在读取本地 Apple Health 汇总…</div>
+          </div>
+          <div class="micro-note">数据来自随项目保存的 Apple Health 导出汇总；睡眠评分与生理压力均为本地估算，不是 Apple 官方评分或医疗诊断。</div>
+        </section>
+
+        <div class="content-grid content-grid-main">
+          <section class="panel chart-panel">
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">PERSONAL TREND</div>
+                <h3>HRV 与个人基线</h3>
+              </div>
+              <div class="legend"><span class="legend-line legend-line-blue"></span><span id="chart-metric-label">RMSSD</span> <span class="legend-line legend-line-grey"></span>基线</div>
+            </div>
+            <div id="trend-chart" class="chart-wrap" aria-label="HRV 趋势图"></div>
+            <div class="chart-caption"><span id="chart-summary">—</span><span>基线使用最近 30 天有效测量的中位数</span></div>
+          </section>
+
+          <section class="panel signal-panel">
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">READ THE SIGNAL</div>
+                <h3>今天怎么读</h3>
+              </div>
+              <span id="signal-pill" class="status-pill">—</span>
+            </div>
+            <div class="signal-score-row">
+              <div id="signal-ring" class="signal-ring"><span id="signal-ring-value">—</span></div>
+              <div>
+                <strong id="signal-title">还没有足够数据</strong>
+                <p id="signal-copy">先完成一次安静状态下的测量，系统会把它和你的个人基线比较。</p>
+              </div>
+            </div>
+            <div class="signal-list">
+              <div><span>HRV 相对基线</span><strong id="signal-hrv-delta">—</strong></div>
+              <div><span>静息心率相对基线</span><strong id="signal-rhr-delta">—</strong></div>
+              <div><span>数据新鲜度</span><strong id="signal-freshness">—</strong></div>
+            </div>
+            <div class="micro-note">这是生理信号的趋势提示，不是医疗诊断。运动、睡眠、酒精、咖啡因、呼吸和测量姿势都会影响结果。</div>
+          </section>
+        </div>
+
+        <section class="panel pressure-panel">
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">PHYSIOLOGICAL PRESSURE</div>
+              <h3>生理压力趋势</h3>
+            </div>
+            <span id="pressure-pill" class="status-pill is-amber">数据不足</span>
+          </div>
+          <div class="pressure-summary">
+            <div class="pressure-level-box">
+              <span class="pressure-level-label">当前趋势</span>
+              <strong id="pressure-level">数据不足</strong>
+              <span id="pressure-score" class="pressure-score">—</span>
+            </div>
+            <div class="pressure-copy">
+              <strong id="pressure-title">还需要几天个人数据</strong>
+              <p id="pressure-copy">至少积累 7 个不同日期的有效 HRV 或静息心率数据后，才会估算生理压力趋势。</p>
+            </div>
+          </div>
+          <div id="pressure-reasons" class="pressure-reasons">
+            <div><span>HRV 相对个人基线</span><strong id="pressure-hrv-delta">—</strong></div>
+            <div><span>静息心率相对个人基线</span><strong id="pressure-rhr-delta">—</strong></div>
+            <div><span>有效测量日</span><strong id="pressure-days">—</strong></div>
+          </div>
+          <div class="micro-note">这里显示的是基于 HRV、静息心率和个人历史基线的生理压力趋势估算，不等同于心理压力或医疗诊断。</div>
+        </section>
+
+        <div class="content-grid content-grid-lower">
+          <section class="panel timeline-panel">
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">RECENT READINGS</div>
+                <h3>最近测量</h3>
+              </div>
+              <button class="text-button" data-view="measurements">查看全部 →</button>
+            </div>
+            <div id="recent-readings" class="reading-list"></div>
+          </section>
+          <section class="panel context-panel">
+            <div class="panel-heading">
+              <div>
+                <div class="eyebrow">CONTEXT</div>
+                <h3>生活背景</h3>
+              </div>
+              <button class="text-button" data-action="open-log">＋ 记录</button>
+            </div>
+            <div id="context-summary" class="context-summary"></div>
+            <div id="context-log-list" class="context-log-list"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="view-measurements" class="view">
+        <div class="view-heading">
+          <div>
+            <div class="eyebrow">MEASUREMENTS</div>
+            <h2>测量记录</h2>
+            <p class="view-subtitle">可以直接录入 RMSSD/SDNN，也可以粘贴 RR 间期让本地计算器处理。</p>
+            <p class="field-help measurement-note">Apple Health XML 只有最终数值，没有原始 RR 间期或 ECG 波形；“质量”列因此显示“仅数值”或数值检查提示，不代表传感器信号质量。导入 RR/ECG 原始数据时才会显示对应的质量估算分。</p>
+          </div>
+          <button class="btn btn-primary" data-action="open-measurement">＋ 新增测量</button>
+        </div>
+        <section class="panel import-panel">
+          <div class="import-grid">
+            <div>
+              <div class="eyebrow">QUICK START</div>
+              <h3>从 RR 间期计算</h3>
+              <p>把设备导出的连续 RR/NN 间期（单位：毫秒）粘贴进来，支持逗号、空格或换行分隔。所有计算只在本机浏览器完成。</p>
+            </div>
+            <button class="btn btn-outline" data-action="open-measurement-rr">输入 RR 间期</button>
+          </div>
+        </section>
+        <section class="panel table-panel">
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">HISTORY</div>
+              <h3>全部测量</h3>
+            </div>
+            <span id="measurement-count" class="muted-label">0 条</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>时间</th><th>来源</th><th>RMSSD</th><th>SDNN</th><th>心率</th><th>静息心率</th><th>质量 / 依据</th><th></th></tr></thead>
+              <tbody id="measurement-table-body"></tbody>
+            </table>
+          </div>
+          <div id="measurement-pagination" class="table-pagination" aria-label="测量记录分页"></div>
+        </section>
+      </section>
+
+      <section id="view-rhythm" class="view">
+        <div class="view-heading">
+          <div>
+            <div class="eyebrow">ECG / RHYTHM</div>
+            <h2>心电图 / 心律记录</h2>
+            <p class="view-subtitle">这里显示 Apple Health 心电图 CSV 中的原始分类和设备信息。心律分类不会被转换成 RMSSD、SDNN 或其他 HRV 指标。</p>
+          </div>
+          <button class="btn btn-quiet" data-action="import">导入 ECG / ZIP</button>
+        </div>
+        <section class="panel rhythm-note-panel">
+          <div class="rhythm-note"><strong>只显示数据中实际存在的字段</strong><span>例如“窦性心律”、记录时间、症状、设备、采样率和导联；空字段保持“—”。波形质量只根据 ECG 原始波形做本地估算，不代表 Apple Health 官方评分。</span></div>
+        </section>
+        <section class="panel table-panel">
+          <div class="panel-heading">
+            <div>
+              <div class="eyebrow">APPLE HEALTH ECG</div>
+              <h3>原始心律分类</h3>
+            </div>
+            <span id="rhythm-record-count" class="muted-label">0 条</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>时间</th><th>分类</th><th>症状</th><th>设备</th><th>采样率</th><th>导联</th><th>采样点</th><th>波形质量</th><th></th></tr></thead>
+              <tbody id="rhythm-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="view-journal" class="view">
+        <div class="view-heading">
+          <div>
+            <div class="eyebrow">LIFE LOG</div>
+            <h2>生活日志</h2>
+            <p class="view-subtitle">把 HRV 放回生活里看：睡眠、训练、咖啡因和主观感受都值得留下。</p>
+          </div>
+          <button class="btn btn-primary" data-action="open-log">＋ 新增日志</button>
+        </div>
+        <section class="panel journal-intro">
+          <div class="journal-stat"><span>最近 7 天平均睡眠</span><strong id="journal-sleep-average">—</strong></div>
+          <div class="journal-stat"><span>最近 7 天平均能量</span><strong id="journal-energy-average">—</strong></div>
+          <div class="journal-stat"><span>测量与日志覆盖</span><strong id="journal-coverage">—</strong></div>
+          <div class="journal-note">日志不会改变 HRV 原始值，只帮助你找到自己的触发因素。</div>
+        </section>
+        <section class="panel table-panel">
+          <div class="panel-heading"><div><div class="eyebrow">DAILY CONTEXT</div><h3>每日背景</h3></div><span id="log-count" class="muted-label">0 条</span></div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>日期</th><th>睡眠</th><th>能量</th><th>心情</th><th>训练</th><th>咖啡因</th><th>备注</th><th></th></tr></thead>
+              <tbody id="journal-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <section id="view-data" class="view">
+        <div class="view-heading">
+          <div>
+            <div class="eyebrow">LOCAL DATA</div>
+            <h2>数据与设置</h2>
+            <p class="view-subtitle">数据保存在当前浏览器的本地存储中，不会自动上传。定期导出备份即可跨设备迁移。</p>
+          </div>
+        </div>
+        <div class="settings-grid">
+          <section class="panel settings-panel">
+            <div class="eyebrow">BACKUP</div>
+            <h3>导入与导出</h3>
+            <p>JSON 备份包含测量和生活日志。CSV 可以直接导入单条或多条测量。</p>
+            <div class="button-row"><button class="btn btn-primary" data-action="export">导出 JSON</button><button class="btn btn-outline" data-action="import">导入 CSV / JSON / Apple Health XML</button></div>
+            <p class="micro-note">可以直接选择 Apple Health 导出的 ZIP；也可以解压后选择主 XML 或 <code>electrocardiograms/*.csv</code>。不要选择 <code>export_cda.xml</code>。</p>
+          </section>
+          <section class="panel settings-panel">
+            <div class="eyebrow">FORMAT</div>
+            <h3>CSV 字段</h3>
+            <p><code>date</code>、<code>rmssd</code>、<code>sdnn</code>、<code>rhr</code>、<code>quality</code>、<code>source</code>、<code>label</code>、<code>rr_intervals</code>。</p>
+            <p class="micro-note">如果提供 <code>rr_intervals</code>，RMSSD、SDNN、pNN50 和平均心率会在本机重新计算。</p>
+          </section>
+          <section class="panel settings-panel settings-danger">
+            <div class="eyebrow">RESET</div>
+            <h3>清空本机数据</h3>
+            <p>删除当前浏览器中的全部测量和日志，无法撤销。导出备份后再操作。</p>
+            <button class="btn btn-danger" data-action="clear-all">清空全部数据</button>
+          </section>
+        </div>
+        <section class="panel methodology-panel">
+          <div class="eyebrow">METHOD</div>
+          <h3>当前计算方式</h3>
+          <div class="method-grid">
+            <div><strong>RMSSD</strong><span>相邻 NN 间期差值的均方根，单位 ms。</span></div>
+            <div><strong>SDNN</strong><span>NN 间期的样本标准差，单位 ms。</span></div>
+            <div><strong>pNN50</strong><span>相邻间期差值超过 50 ms 的比例。</span></div>
+            <div><strong>个人基线</strong><span>最近 30 天有效测量的中位数，至少 7 个有效日期后显示。</span></div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <footer class="app-footer">本地个人工具 · HRV 仅作为生理趋势参考 · 需要医疗判断时请咨询专业人士</footer>
+  </div>
+
+  <dialog id="measurement-dialog" class="modal">
+    <form id="measurement-form" method="dialog">
+      <div class="modal-heading"><div><div class="eyebrow">NEW MEASUREMENT</div><h2>新增测量</h2></div><button type="button" class="icon-button" data-action="close-dialog" aria-label="关闭">×</button></div>
+      <div class="form-grid">
+        <label>日期<input name="date" type="date" required></label>
+        <label>时间<input name="time" type="time" required></label>
+        <label>来源<select name="source"><option>手动记录</option><option>Apple Health 导出</option><option>胸带 / 设备</option><option>其他</option></select></label>
+        <label>场景<select name="label"><option>晨间静息</option><option>睡前静息</option><option>恢复测量</option><option>运动后</option><option>其他</option></select></label>
+      </div>
+      <div class="mode-switch" role="tablist" aria-label="录入方式"><button type="button" class="mode-button is-active" data-measure-mode="metrics">直接录入指标</button><button type="button" class="mode-button" data-measure-mode="rr">粘贴 RR 间期</button></div>
+      <div id="metrics-entry" class="form-grid">
+        <label>RMSSD <span class="field-unit">ms</span><input name="rmssd" inputmode="decimal" type="number" min="0" step="0.1" placeholder="例如 42.5"></label>
+        <label>SDNN <span class="field-unit">ms</span><input name="sdnn" inputmode="decimal" type="number" min="0" step="0.1" placeholder="例如 55"></label>
+        <label>静息心率 <span class="field-unit">bpm</span><input name="rhr" inputmode="decimal" type="number" min="20" max="220" step="0.1" placeholder="例如 58"></label>
+        <label>数据质量 <span class="field-unit">%</span><input name="quality" inputmode="numeric" type="number" min="0" max="100" step="1" placeholder="可选"></label>
+      </div>
+      <div id="rr-entry" class="rr-entry is-hidden">
+        <label>RR / NN 间期（毫秒）<textarea name="rrIntervals" rows="5" placeholder="例如：&#10;823, 812, 805, 818, 831, 824, 816"></textarea></label>
+        <div class="field-help">建议至少 30 个有效间期。异常值会按相邻间期差异和生理范围做轻量清洗，并显示质量分。</div>
+      </div>
+      <label>备注（可选）<textarea name="notes" rows="2" placeholder="睡醒后、昨晚饮酒、恢复日……"></textarea></label>
+      <div class="modal-actions"><button type="button" class="btn btn-quiet" data-action="close-dialog">取消</button><button class="btn btn-primary" type="submit">保存测量</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="log-dialog" class="modal">
+    <form id="log-form" method="dialog">
+      <div class="modal-heading"><div><div class="eyebrow">DAILY CONTEXT</div><h2>记录生活日志</h2></div><button type="button" class="icon-button" data-action="close-dialog" aria-label="关闭">×</button></div>
+      <div class="form-grid">
+        <label>日期<input name="date" type="date" required></label>
+        <label>睡眠 <span class="field-unit">小时</span><input name="sleep" type="number" min="0" max="24" step="0.1" placeholder="7.5"></label>
+        <label>能量 <span class="field-unit">1–5</span><input name="energy" type="number" min="1" max="5" step="1" placeholder="4"></label>
+        <label>心情 <span class="field-unit">1–5</span><input name="mood" type="number" min="1" max="5" step="1" placeholder="4"></label>
+        <label>训练<select name="training"><option>无</option><option>轻度</option><option>中等</option><option>高强度</option><option>恢复 / 拉伸</option></select></label>
+        <label>咖啡因<select name="caffeine"><option>无</option><option>少量</option><option>中等</option><option>较多</option></select></label>
+      </div>
+      <label>备注<textarea name="note" rows="3" placeholder="例如：睡得浅、出差、晚餐较晚、感觉不错……"></textarea></label>
+      <div class="modal-actions"><button type="button" class="btn btn-quiet" data-action="close-dialog">取消</button><button class="btn btn-primary" type="submit">保存日志</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/static/app.js?v=18"></script>
+</body>
+</html>

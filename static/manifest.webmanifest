@@ -1,0 +1,11 @@
+{
+  "name": "晨间 HRV",
+  "short_name": "晨间 HRV",
+  "description": "本地个人 HRV 趋势和生活日志工具",
+  "start_url": "/static/index.html",
+  "display": "standalone",
+  "background_color": "#f4f6f7",
+  "theme_color": "#f4f6f7",
+  "lang": "zh-CN",
+  "icons": []
+}
