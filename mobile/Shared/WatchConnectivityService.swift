@@ -134,6 +134,7 @@ final class WatchConnectivityService: NSObject, ObservableObject {
     private func deliverChatRequest(_ data: Data, through session: WCSession) {
         if session.isReachable {
             session.sendMessage(["aiChatRequest": data], replyHandler: nil) { [weak self] error in
+                guard error != nil else { return }
                 // Retry through the durable queue if the interactive message
                 // could not be delivered after WCSession reported reachability.
                 DispatchQueue.main.async {

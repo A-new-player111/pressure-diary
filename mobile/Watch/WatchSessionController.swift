@@ -717,6 +717,11 @@ import HealthKit
 
 @MainActor
 private final class WatchWorkoutCoordinator: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate {
+    private static let hrvRMSSDType = HKObjectType.quantityType(
+        forIdentifier: HKQuantityTypeIdentifier(
+            rawValue: "HKQuantityTypeIdentifierHeartRateVariabilityRMSSD"
+        )
+    )
     private let healthStore = HKHealthStore()
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
@@ -800,7 +805,7 @@ private final class WatchWorkoutCoordinator: NSObject, HKWorkoutSessionDelegate,
     /// new sample to WatchSessionController; it never invents an RR interval
     /// from a heart-rate value.
     private func startRRMonitor() {
-        guard let hrvType = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else { return }
+        guard let hrvType = Self.hrvRMSSDType else { return }
         if let rrObserver { healthStore.stop(rrObserver) }
         let observer = HKObserverQuery(sampleType: hrvType, predicate: nil) { [weak self] query, completion, error in
             defer { completion() }
@@ -878,7 +883,7 @@ private final class WatchWorkoutCoordinator: NSObject, HKWorkoutSessionDelegate,
     }
 
     private func primeRRAnchor(completion: @escaping (HKQueryAnchor?) -> Void) {
-        guard let hrvType = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else {
+        guard let hrvType = Self.hrvRMSSDType else {
             completion(nil)
             return
         }
@@ -893,7 +898,7 @@ private final class WatchWorkoutCoordinator: NSObject, HKWorkoutSessionDelegate,
     }
 
     private func fetchNewRRAnchors() async {
-        guard let hrvType = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else { return }
+        guard let hrvType = Self.hrvRMSSDType else { return }
         let anchor = rrAnchor
         let previousHeartRateDate = lastHeartRateSampleDate
         let handler: (HKAnchoredObjectQuery, [HKSample]?, [HKDeletedObject]?, HKQueryAnchor?, Error?) -> Void = { [weak self] _, samples, _, newAnchor, error in

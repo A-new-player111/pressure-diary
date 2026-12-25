@@ -6,6 +6,17 @@ import HealthKit
 final class HealthKitService {
     private let healthStore = HKHealthStore()
 
+    // HealthKit exposes this identifier as a raw string on watchOS rather than
+    // as a static member. Constructing it by raw value keeps RMSSD reads on the
+    // actual RMSSD data type on both iOS and watchOS.
+    private static let hrvRMSSDIdentifier = HKQuantityTypeIdentifier(
+        rawValue: "HKQuantityTypeIdentifierHeartRateVariabilityRMSSD"
+    )
+
+    private static let hrvRMSSDType = HKObjectType.quantityType(
+        forIdentifier: hrvRMSSDIdentifier
+    )
+
     private var readTypes: Set<HKObjectType> {
         var types = Set<HKObjectType>()
         let identifiers: [HKQuantityTypeIdentifier] = [
@@ -18,6 +29,7 @@ final class HealthKitService {
         for identifier in identifiers {
             if let type = HKObjectType.quantityType(forIdentifier: identifier) { types.insert(type) }
         }
+        if let rmssdType = Self.hrvRMSSDType { types.insert(rmssdType) }
         if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { types.insert(sleep) }
         return types
     }
@@ -48,7 +60,7 @@ final class HealthKitService {
     /// Read the newest HealthKit RMSSD sample without a lower bound. Useful
     /// for initial population and explicit full refreshes.
     func fetchLatestHRVSample(now: Date = .now) async throws -> LatestHRVSample? {
-        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else { return nil }
+        guard let type = Self.hrvRMSSDType else { return nil }
         let predicate = HKQuery.predicateForSamples(withStart: nil, end: now, options: [])
         let sort = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]
         return try await withCheckedThrowingContinuation { continuation in
@@ -76,7 +88,7 @@ final class HealthKitService {
     /// automatic check. This distinguishes "checked now, but no new sensor
     /// reading" from real new data instead of replaying older HealthKit rows.
     func fetchLatestHRVSample(since: Date, now: Date = .now) async throws -> LatestHRVSample? {
-        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else { return nil }
+        guard let type = Self.hrvRMSSDType else { return nil }
         let predicate = HKQuery.predicateForSamples(withStart: since, end: now, options: [.strictStartDate, .strictEndDate])
         let sort = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]
         return try await withCheckedThrowingContinuation { continuation in
@@ -160,7 +172,7 @@ final class HealthKitService {
     /// check history. No RR interval or pressure value is invented here.
     func fetchRecentHRVSamples(days: Int = 14, now: Date = .now) async throws -> [LatestHRVSample] {
         let start = Calendar.current.date(byAdding: .day, value: -days, to: now) ?? now.addingTimeInterval(-Double(days) * 86_400)
-        let values = try await readQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), start: start, now: now, metric: .sdnn)
+        let values = try await readQuantity(Self.hrvRMSSDIdentifier, unit: HKUnit.secondUnit(with: .milli), start: start, now: now, metric: .rmssd)
         return values.map { LatestHRVSample(timestamp: $0.date, value: $0.value, source: $0.source) }
     }
 
@@ -169,7 +181,7 @@ final class HealthKitService {
     /// entry as live sensor output.
     func fetchWatchRMSSD(start: Date, end: Date) async throws -> [LatestHRVSample] {
         guard HKHealthStore.isHealthDataAvailable() else { throw HealthKitError.unavailable }
-        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else { return [] }
+        guard let type = Self.hrvRMSSDType else { return [] }
         let boundedStart = max(start, end.addingTimeInterval(-14 * 86_400))
         let predicate = HKQuery.predicateForSamples(
             withStart: boundedStart,
@@ -198,7 +210,7 @@ final class HealthKitService {
                     let sourceName = sample.sourceRevision.source.name
                     if sourceName.range(of: "iphone", options: [.caseInsensitive]) != nil { return nil }
                     #else
-                    guard isAppleWatchSource(sample) else { return nil }
+                    guard self.isAppleWatchSource(sample) else { return nil }
                     #endif
                     return LatestHRVSample(
                         timestamp: sample.startDate,
@@ -219,7 +231,7 @@ final class HealthKitService {
         onSample: @escaping (LatestHRVSample) -> Void,
         onError: @escaping (Error) -> Void
     ) -> HKObserverHandle? {
-        guard let type = HKObjectType.quantityType(forIdentifier: .heartRateVariabilitySDNN) else { return nil }
+        guard let type = Self.hrvRMSSDType else { return nil }
         var anchor: HKQueryAnchor?
         var seen = Set<String>()
         let observer = HKObserverQuery(sampleType: type, predicate: nil) { query, completion, error in
@@ -244,15 +256,17 @@ final class HealthKitService {
 
     func fetchReadings(days: Int = 30, now: Date = .now) async throws -> [HRVReading] {
         let start = Calendar.current.date(byAdding: .day, value: -days, to: now) ?? now.addingTimeInterval(-Double(days) * 86_400)
+        async let rmssd = readQuantity(Self.hrvRMSSDIdentifier, unit: HKUnit.secondUnit(with: .milli), start: start, now: now, metric: .rmssd, watchOnly: true)
         async let sdnn = readQuantity(.heartRateVariabilitySDNN, unit: HKUnit.secondUnit(with: .milli), start: start, now: now, metric: .sdnn, watchOnly: true)
         async let heartRate = readQuantity(.heartRate, unit: HKUnit.count().unitDivided(by: HKUnit.minute()), start: start, now: now, metric: .heartRate, watchOnly: true)
         async let resting = readQuantity(.restingHeartRate, unit: HKUnit.count().unitDivided(by: HKUnit.minute()), start: start, now: now, metric: .restingHeartRate, watchOnly: true)
-        let (sdnnValues, heartRateValues, restingValues) = try await (sdnn, heartRate, resting)
+        let (rmssdValues, sdnnValues, heartRateValues, restingValues) = try await (rmssd, sdnn, heartRate, resting)
 
-        let all = sdnnValues + heartRateValues + restingValues
+        let all = rmssdValues + sdnnValues + heartRateValues + restingValues
         let grouped = Dictionary(grouping: all) { Calendar.current.startOfDay(for: $0.date) }
         return grouped.keys.sorted(by: >).map { day in
             let values = grouped[day] ?? []
+            let rmssdValue = values.filter { $0.metric == .rmssd }.map(\.value).last
             let sdnnValue = values.filter { $0.metric == .sdnn }.map(\.value).last
             let restingValue = values.filter { $0.metric == .restingHeartRate }.map(\.value).last
             let heartRateSamples = values.filter { $0.metric == .heartRate }
@@ -260,7 +274,7 @@ final class HealthKitService {
             return HRVReading(
                 date: day,
                 source: "Apple Health / HealthKit",
-                rmssd: nil,
+                rmssd: rmssdValue,
                 sdnn: sdnnValue,
                 heartRate: averageHeartRate,
                 restingHeartRate: restingValue,
