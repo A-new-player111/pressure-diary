@@ -65,6 +65,8 @@ targets:
     info:
       path: build/generated/Watch-Info.plist
       properties:
+        CFBundleSupportedPlatforms:
+          - WatchOS
         CFBundleDisplayName: 气压日记
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -78,8 +80,6 @@ targets:
         NSSpeechRecognitionUsageDescription: 气压日记只在你点击语音输入时识别你的语音内容，用于填写 Apple Watch 上的问题。
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        WKBackgroundModes:
-          - workout-processing
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.mini.pressurediary.watchkitapp
