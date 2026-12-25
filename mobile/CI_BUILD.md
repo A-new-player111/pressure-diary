@@ -20,7 +20,7 @@ PressureDiary-unsigned.ipa.sha256
 
 ## 当前构建参数
 
-- runner：`macos-26`（提供 macOS 26 / Xcode 26 环境；项目目标为 iOS 26 / watchOS 26）；
+- runner：`macos-26-intel`（GitHub 官方 Intel 标准 runner，预装 Xcode 26.6 / iOS 26.5 / watchOS 26.5 SDK；项目目标为 iOS 26 / watchOS 26）；
 - `xcodegen generate` 在 `mobile/` 生成 `RecoveryLab.xcodeproj`；
 - `xcodebuild` 使用 `-destination 'generic/platform=iOS'` 编译真实设备产物；
 - `CODE_SIGNING_ALLOWED=NO` 只生成未签名包；
