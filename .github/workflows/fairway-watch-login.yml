@@ -68,13 +68,13 @@ jobs:
           python3 Fairway/tools/watch-support/apply_group_refresh_fix.py build/SideStore
           python3 Fairway/tools/watch-support/apply_os_recovery.py build/SideStore
           python3 Fairway/tools/watch-support/apply_english.py build/SideStore
-      - name: Patch and test SideStore login request headers offline
+      - name: Patch and test SideStore login and registration recovery offline
         run: |
           sign=build/SideStore/Dependencies/SideSign
           test "$(git -C "$sign" rev-parse HEAD)" = 752d1ef602aa792a432ffa1e71646dc1ecf7363c
           python3 .github/fairway/apply_login.py "$sign" "$RUNNER_TEMP/login-test.swift"
           xcrun swift "$RUNNER_TEMP/login-test.swift"
-          cp .github/fairway/apply_login.py .github/workflows/fairway-watch-login.yml Fairway/tools/watch-support/
+          cp .github/fairway/apply_login.py .github/fairway/recovery.py .github/workflows/fairway-watch-login.yml Fairway/tools/watch-support/
       - name: Native Watch unit tests
         working-directory: build/SideStore/NativeIDeviceSource
         env:
@@ -129,6 +129,7 @@ jobs:
               binaries = [root+info['CFBundleExecutable']] + [
                   p for p in z.namelist() if p.endswith('.framework/SideSign')]
               assert any(b'X-Apple-Client-App-Name' in z.read(p) for p in binaries)
+              assert b'FW29004' in z.read(binaries[0])
               print(info['CFBundleIdentifier'], info['CFBundleShortVersionString'])
           PYTHON
           shasum -a 256 SideStore-Watch-personal.ipa | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY"

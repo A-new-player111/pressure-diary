@@ -3,6 +3,8 @@ import hashlib
 import sys
 from pathlib import Path
 
+from recovery import apply_recovery
+
 # https://github.com/FrizzleM/SideInstaller/releases/tag/v2.7.1
 # Only identify the app during the password exchange. Leave token and 2FA calls alone.
 insertion = '''
@@ -80,4 +82,5 @@ precondition(normalized(AppConstants.Anisette.defaultClientInfo) == fixed)
 precondition(normalized(fixed) == fixed)
 precondition(normalized("<macOS;custom>") == "<macOS;custom>")
 '''
+test += apply_recovery(source, manager)
 Path(sys.argv[2]).write_text(test)
