@@ -56,7 +56,8 @@ targets:
       - path: Watch/Resources
         excludes:
           - Assets.xcassets
-        type: folder
+        # A top-level Resources/ changes how macOS locates the embedded Info.plist.
+        type: group
         buildPhase: resources
       - path: Watch/Resources/Assets.xcassets
         type: assetcatalog

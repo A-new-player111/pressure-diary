@@ -44,6 +44,7 @@ jobs:
       - name: Build unsigned physical-device app
         working-directory: mobile
         run: |
+          set -o pipefail
           xcodebuild \
             -project RecoveryLab.xcodeproj \
             -scheme RecoveryLab \
@@ -55,7 +56,19 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             EXPANDED_CODE_SIGN_IDENTITY="" \
             DEVELOPMENT_TEAM="" \
-            build
+            build 2>&1 | tee "$RUNNER_TEMP/device-build.log"
+
+      - name: Diagnose device build failure
+        if: failure()
+        working-directory: mobile
+        run: |
+          grep -E 'error:|ValidateEmbeddedBinary |^ *Reason:' "$RUNNER_TEMP/device-build.log" | tail -20 |
+            while IFS= read -r line; do echo "::error::${line//%/%25}"; done
+          for watch in build/device/Build/Products/Release-*/PressureDiaryWatch.app build/device/Build/Products/Release-iphoneos/PressureDiary.app/Watch/*.app; do
+            [ -d "$watch" ] || continue
+            ls -la "$watch"
+            plutil -lint "$watch/Info.plist" || true
+          done
 
       - name: Validate and package IPA
         working-directory: mobile
