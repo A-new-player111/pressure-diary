@@ -1,0 +1,161 @@
+name: Build SideStore Watch login
+on:
+  push:
+    branches: [codex/fairway-watch-login]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sidestore-watch-login
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          repository: 9andmoai/Fairway
+          ref: ae14c024fb68cda13e38422faa9caabdb1413aab
+          path: Fairway
+          sparse-checkout: |
+            tools/watch-support
+            .github/workflows
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          repository: SideStore/SideStore
+          ref: d97ec133719d79916675bdaf722b82a8d091d545
+          submodules: recursive
+          path: build/SideStore
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          repository: SideStore/idevice
+          ref: 3e55c8486b2057e40c1f74aaaa1155c82341cf76
+          path: build/SideStore/NativeIDeviceSource
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          repository: mahee96/CodeSignKit
+          ref: d0c67710fda9a2646b9e829cb2cf443892728371
+          path: build/SideStore/Dependencies/CodeSignKit
+      - name: OS recovery policy tests
+        run: swift test --package-path Fairway/tools/watch-support/Recovery
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            build/native-target
+          key: watch-install-native-v1-${{ hashFiles('Fairway/tools/watch-support/idevice/**') }}
+          restore-keys: watch-install-native-v1-
+      - name: Apply pinned overlays
+        run: |
+          python3 Fairway/tools/watch-support/apply.py build/SideStore build/SideStore/Dependencies/SideSign
+          python3 Fairway/tools/watch-support/apply_connection_probe.py build/SideStore build/SideStore/NativeIDeviceSource
+          python3 Fairway/tools/watch-support/apply_watch_install.py build/SideStore build/SideStore/NativeIDeviceSource
+          python3 Fairway/tools/watch-support/apply_refresh_diagnostic.py build/SideStore
+          python3 Fairway/tools/watch-support/apply_group_refresh_fix.py build/SideStore
+          python3 Fairway/tools/watch-support/apply_os_recovery.py build/SideStore
+          python3 Fairway/tools/watch-support/apply_english.py build/SideStore
+      - name: Patch and test SideStore login request headers offline
+        run: |
+          sign=build/SideStore/Dependencies/SideSign
+          test "$(git -C "$sign" rev-parse HEAD)" = 752d1ef602aa792a432ffa1e71646dc1ecf7363c
+          python3 .github/fairway/apply_login.py "$sign" "$RUNNER_TEMP/login-test.swift"
+          xcrun swift "$RUNNER_TEMP/login-test.swift"
+          cp .github/fairway/apply_login.py .github/workflows/fairway-watch-login.yml Fairway/tools/watch-support/
+      - name: Native Watch unit tests
+        working-directory: build/SideStore/NativeIDeviceSource
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/build/native-target
+        run: |
+          set -o pipefail
+          cargo test -p idevice-ffi --features companion_proxy,pair --lib watch_ 2>&1 | tee ../../watch-install-tests.log
+      - name: Build native iPhone bridge and XCFramework
+        working-directory: build/SideStore/NativeIDeviceSource
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/build/native-target
+          IPHONEOS_DEPLOYMENT_TARGET: '17.0'
+        run: |
+          set -o pipefail
+          export BINDGEN_EXTRA_CLANG_ARGS="--sysroot=$(xcrun --sdk iphoneos --show-sdk-path)"
+          cargo build -p idevice-ffi --release --target aarch64-apple-ios --features companion_proxy,pair,obfuscate 2>&1 | tee ../../watch-install-native-build.log
+          cp ffi/idevice.h swift/include/idevice.h
+          xcodebuild -create-xcframework -library "$CARGO_TARGET_DIR/aarch64-apple-ios/release/libidevice_ffi.a" -headers swift/include -output ../NativeIDevice.xcframework
+      - uses: actions/cache@v4
+        with:
+          path: build/SideStore/Dependencies/SideSign/.build
+          key: sidesign-watch-macos26-install-${{ github.run_id }}
+          restore-keys: sidesign-watch-macos26-
+      - name: Watch signing regression tests
+        working-directory: build/SideStore/Dependencies/SideSign
+        env:
+          FAIRWAY_TEST_IPA: ${{ github.workspace }}/Fairway/tools/watch-support/fixtures/Fairway-0.3.0-unsigned.ipa
+        run: |
+          set -o pipefail
+          swift test --filter "WatchSupportTests|OSRecoveryTests" 2>&1 | tee ../../../watch-tests.log
+      - name: Build unsigned experimental SideStore
+        working-directory: build/SideStore
+        run: |
+          set -o pipefail
+          brew install ldid
+          make build 2>&1 | tee ../sidestore-watch-build.log
+          make fakesign ipa
+      - name: Package source and unsigned experimental build
+        run: python3 Fairway/tools/watch-support/package.py build/SideStore
+      - name: Verify packaged login and Watch support
+        working-directory: build
+        run: |
+          python3 - <<'PYTHON'
+          import pathlib, zipfile, plistlib, json, hashlib
+          ipa = pathlib.Path('SideStore-Watch-personal.ipa')
+          report = json.loads(pathlib.Path('SideStore-Watch-build.json').read_text())
+          digest = hashlib.sha256(ipa.read_bytes()).hexdigest()
+          assert digest == report['ipa_sha256'] and report['watch_connection_probe']
+          with zipfile.ZipFile(ipa) as z:
+              root = 'Payload/SideStore.app/'
+              info = plistlib.loads(z.read(root+'Info.plist'))
+              binaries = [root+info['CFBundleExecutable']] + [
+                  p for p in z.namelist() if p.endswith('.framework/SideSign')]
+              assert any(b'X-Apple-Client-App-Name' in z.read(p) for p in binaries)
+              print(info['CFBundleIdentifier'], info['CFBundleShortVersionString'])
+          PYTHON
+          shasum -a 256 SideStore-Watch-personal.ipa | tee SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SideStore-Watch-login
+          path: |
+            build/SideStore-Watch-personal.ipa
+            build/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SideStore-Watch-source-tests
+          path: |
+            build/SideStore-Watch-personal-source.zip
+            build/SideStore-Watch-build.json
+            build/watch-tests.log
+            build/watch-install-tests.log
+            build/watch-install-native-build.log
+          if-no-files-found: error
+          retention-days: 7
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: SideStore-Watch-install-build-diagnostics
+          path: |
+            build/*tests.log
+            build/*build.log
+          retention-days: 3
