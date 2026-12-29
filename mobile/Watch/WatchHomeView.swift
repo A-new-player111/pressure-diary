@@ -237,7 +237,7 @@ struct WatchHomeView: View {
     }
 
     private func resultValue(_ rmssd: Double) -> some View {
-        VStack(spacing: 5) {
+        VStack(spacing: 7) {
             HStack(alignment: .firstTextBaseline, spacing: 3) {
                 Text("\(Int(rmssd.rounded()))")
                     .font(.system(size: 29, weight: .heavy, design: .rounded))
@@ -251,6 +251,8 @@ struct WatchHomeView: View {
             pressureBar(value: rmssd)
         }
         .padding(.top, 6)
+        .frame(maxWidth: .infinity)
+        .layoutPriority(1)
     }
 
     private var liveSignal: some View {
@@ -283,8 +285,9 @@ struct WatchHomeView: View {
                     .position(x: min(proxy.size.width - 8, max(8, markerX)), y: proxy.size.height / 2)
             }
         }
+        .frame(maxWidth: .infinity)
         .frame(height: 18)
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 18)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("HRV 压力位置")
         .accessibilityValue(mood.title)
@@ -347,6 +350,7 @@ private struct WatchPagedContainer<Content: View>: View {
     @Binding var page: Double
     let pageCount: Int
     let content: Content
+    @State private var snapTask: Task<Void, Never>?
 
     init(page: Binding<Double>, pageCount: Int = 4, @ViewBuilder content: () -> Content) {
         self._page = page
@@ -376,6 +380,19 @@ private struct WatchPagedContainer<Content: View>: View {
                         page = Double(max(0, min(pageCount - 1, current + direction)))
                     }
             )
+            .onChange(of: page) { _, newValue in
+                snapTask?.cancel()
+                snapTask = Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 180_000_000)
+                    guard !Task.isCancelled else { return }
+                    let target = max(0, min(Double(pageCount - 1), newValue.rounded()))
+                    guard abs(page - target) > 0.001 else { return }
+                    withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
+                        page = target
+                    }
+                }
+            }
+            .onDisappear { snapTask?.cancel() }
         }
     }
 }

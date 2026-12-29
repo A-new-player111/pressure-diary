@@ -733,6 +733,7 @@ struct SettingsView: View {
     @State private var deepSeekAPIKey = ""
     @State private var deepSeekModel = AICoachService.shared.modelName
     @State private var deepSeekBaseURL = AICoachService.shared.directBaseURL?.absoluteString ?? "https://api.deepseek.com"
+    @State private var hasSavedDeepSeekKey = AICoachService.shared.hasSavedAPIKey
     @State private var deepSeekSavedAt: Date?
     @State private var aiConfigurationMessage: String?
     @State private var aiConfigurationError: String?
@@ -774,36 +775,54 @@ struct SettingsView: View {
                         Text("在手机本机配置。API Key 只存入 iOS 钥匙串，不发送到电脑。")
                             .font(.caption2)
                             .foregroundStyle(RecoveryTheme.muted)
-                        SecureField("DeepSeek API Key", text: $deepSeekAPIKey)
-                            .textContentType(.password)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .onSubmit { saveDeepSeekConfiguration() }
-                        Text(AICoachService.shared.hasSavedAPIKey ? "已保存到本机 Keychain；输入新 Key 可覆盖" : "Key 只保存在本机 Keychain")
-                            .font(.caption2)
-                            .foregroundStyle(RecoveryTheme.muted)
-                        TextField("模型", text: $deepSeekModel)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .onSubmit { saveDeepSeekConfiguration() }
-                        Picker("常用模型", selection: $deepSeekModel) {
-                            Text("deepseek-flash").tag("deepseek-flash")
-                            Text("deepseek-v4-pro").tag("deepseek-v4-pro")
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text("DeepSeek API Key")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(RecoveryTheme.ink)
+                            SecureField("粘贴 sk- 开头的 API Key", text: $deepSeekAPIKey)
+                                .textFieldStyle(.roundedBorder)
+                                .textContentType(.newPassword)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .onSubmit { saveDeepSeekConfiguration() }
+                            if !deepSeekAPIKey.isEmpty {
+                                Text("已输入 \(deepSeekAPIKey.count) 个字符，尚未保存")
+                                    .font(.caption2)
+                                    .foregroundStyle(RecoveryTheme.amber)
+                            } else {
+                                Text(hasSavedDeepSeekKey ? "Key 已保存在本机钥匙串；输入新 Key 可覆盖" : "尚未保存 Key")
+                                    .font(.caption2)
+                                    .foregroundStyle(hasSavedDeepSeekKey ? RecoveryTheme.green : RecoveryTheme.amber)
+                            }
                         }
-                        .pickerStyle(.menu)
-                        Text("默认使用 deepseek-flash；也可以在“模型”里填写兼容模型名。")
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("模型")
+                                .font(.caption.weight(.semibold))
+                            TextField("deepseek-flash", text: $deepSeekModel)
+                                .textFieldStyle(.roundedBorder)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .onSubmit { saveDeepSeekConfiguration() }
+                        }
+                        Text("默认 deepseek-flash。也可填写 DeepSeek 兼容模型名。")
                             .font(.caption2)
                             .foregroundStyle(RecoveryTheme.muted)
-                        TextField("API 地址（默认官方 DeepSeek）", text: $deepSeekBaseURL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .keyboardType(.URL)
-                            .onSubmit { saveDeepSeekConfiguration() }
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("API 地址")
+                                .font(.caption.weight(.semibold))
+                            TextField("https://api.deepseek.com", text: $deepSeekBaseURL)
+                                .textFieldStyle(.roundedBorder)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .keyboardType(.URL)
+                                .onSubmit { saveDeepSeekConfiguration() }
+                        }
                         HStack {
                             Button("保存并验证") { saveDeepSeekConfiguration() }
+                                .disabled(!hasSavedDeepSeekKey && deepSeekAPIKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             Spacer()
                             Button("删除 Key", role: .destructive) { clearDeepSeekAPIKey() }
-                                .disabled(!AICoachService.shared.hasSavedAPIKey && deepSeekAPIKey.isEmpty)
+                                .disabled(!hasSavedDeepSeekKey && deepSeekAPIKey.isEmpty)
                         }
                         Text("手机将通过 HTTPS 直连 api.deepseek.com；Key 仅存本机钥匙串，不会进入代码、日志、网页或 Apple Watch。")
                             .font(.caption2)
@@ -821,11 +840,11 @@ struct SettingsView: View {
                     }
 
                     if aiProviderMode == .deepseekDirect {
-                        Text(AICoachService.shared.hasSavedAPIKey
+                        Text(hasSavedDeepSeekKey
                              ? "Key 已安全保存在本机 iOS 钥匙串；密钥不会同步到 Watch 或网页。"
                              : "DeepSeek 未配置：填写 Key 后保存并验证。")
                             .font(.caption2)
-                            .foregroundStyle(AICoachService.shared.hasSavedAPIKey ? RecoveryTheme.green : RecoveryTheme.amber)
+                            .foregroundStyle(hasSavedDeepSeekKey ? RecoveryTheme.green : RecoveryTheme.amber)
                     }
                     if let status = store.aiStatus {
                         Text(status.configured
@@ -889,6 +908,7 @@ struct SettingsView: View {
                 aiProviderMode = AICoachService.shared.providerMode
                 deepSeekModel = AICoachService.shared.modelName
                 deepSeekBaseURL = AICoachService.shared.directBaseURL?.absoluteString ?? "https://api.deepseek.com"
+                hasSavedDeepSeekKey = AICoachService.shared.hasSavedAPIKey
                 if aiProviderMode == .localServer, AICoachService.shared.endpointURL != nil {
                     Task { await store.refreshAIStatus() }
                 } else if aiProviderMode == .deepseekDirect, AICoachService.shared.hasSavedAPIKey {
@@ -928,6 +948,10 @@ struct SettingsView: View {
             aiConfigurationError = "API Key 长度异常，请检查是否复制了完整 Key。"
             return
         }
+        if !candidateKey.isEmpty && !candidateKey.hasPrefix("sk-") {
+            aiConfigurationError = "DeepSeek API Key 应以 sk- 开头，请检查是否复制正确。"
+            return
+        }
         do {
             if !candidateKey.isEmpty {
                 try AICoachService.shared.saveAPIKey(candidateKey)
@@ -937,6 +961,7 @@ struct SettingsView: View {
                 aiConfigurationError = "请先填写 DeepSeek API Key。"
                 return
             }
+            hasSavedDeepSeekKey = true
             AICoachService.shared.setProviderMode(.deepseekDirect)
             AICoachService.shared.modelName = modelValue
             AICoachService.shared.directBaseURL = url
@@ -954,6 +979,7 @@ struct SettingsView: View {
                     aiConfigurationError = nil
                 } catch {
                     store.aiStatus = nil
+                    aiConfigurationMessage = nil
                     aiConfigurationError = "配置已保存，但验证失败：\((error as? LocalizedError)?.errorDescription ?? "请检查网络或 Key")"
                 }
             }
@@ -966,6 +992,7 @@ struct SettingsView: View {
         do {
             try AICoachService.shared.clearAPIKey()
             deepSeekAPIKey = ""
+            hasSavedDeepSeekKey = false
             AICoachService.shared.clearAllCachedAIState()
             aiProviderMode = .deepseekDirect
             AICoachService.shared.setProviderMode(.deepseekDirect)
