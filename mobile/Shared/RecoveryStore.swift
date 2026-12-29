@@ -40,6 +40,13 @@ struct WatchStateViewModel {
 @MainActor
 final class RecoveryStore: ObservableObject {
     @Published var readings: [HRVReading] = []
+    @Published var healthFailure: String?
+
+    private func reportHealthError(_ error: Error) {
+        healthFailure = error.localizedDescription.contains("com.apple.developer.healthkit")
+            ? "签名缺少 HealthKit，请重新签名安装" : "健康数据读取失败，请检查健康授权"
+    }
+
     @Published var pressure = PressureTrend(status: .insufficient, score: nil, hrvDelta: nil, rhrDelta: nil, days: 0, reasons: [])
     @Published var watchState = WatchStateViewModel()
     @Published var isSyncing = false
@@ -202,7 +209,7 @@ final class RecoveryStore: ObservableObject {
         watch.activate()
         Task { @MainActor [weak self] in
             guard let self else { return }
-            do { try await self.healthKit.requestAuthorization() } catch { return }
+            do { try await self.healthKit.requestAuthorization() } catch { self.reportHealthError(error); return }
             self.liveHRVObserver = self.healthKit.startHRVUpdates(
                 onSample: { [weak self] sample in
                     Task { @MainActor in await self?.acceptLiveHealthKitSample(sample) }
@@ -817,6 +824,7 @@ final class RecoveryStore: ObservableObject {
     }
 
     func refresh() async {
+        healthFailure = nil
         isSyncing = true
         defer { isSyncing = false }
         do {
@@ -857,11 +865,11 @@ final class RecoveryStore: ObservableObject {
                 LocalLiveBridgeClient.shared.sendHealthSummary(watchState.healthSummary)
                 watch.send(watchState.healthSummary)
             } catch {
-                // Keep the cached health summary when one HealthKit query is unavailable.
+                reportHealthError(error)
             }
             watchState.isRefreshingHealth = false
         } catch {
-            // Keep the last local state visible. Permission can be granted later.
+            reportHealthError(error)
         }
     }
 

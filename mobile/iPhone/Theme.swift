@@ -1,16 +1,16 @@
 import SwiftUI
 
 enum RecoveryTheme {
-    static let ink = Color(red: 0.96, green: 0.99, blue: 0.98)
-    static let muted = Color.white.opacity(0.56)
-    static let line = Color.white.opacity(0.12)
-    static let page = Color(red: 0.055, green: 0.082, blue: 0.10)
-    static let panel = Color(red: 0.09, green: 0.145, blue: 0.19)
-    static let blue = Color(red: 0.55, green: 0.66, blue: 1.0)
-    static let blueSoft = Color(red: 0.10, green: 0.16, blue: 0.23)
-    static let green = Color(red: 0.40, green: 0.90, blue: 0.78)
-    static let amber = Color(red: 1.0, green: 0.60, blue: 0.48)
-    static let red = Color(red: 1.0, green: 0.35, blue: 0.32)
+    static let ink = Color(white: 0.13)
+    static let muted = Color(white: 0.38)
+    static let line = Color.black.opacity(0.07)
+    static let page = Color(red: 0.975, green: 0.968, blue: 0.956)
+    static let panel = Color.white
+    static let blue = Color(red: 0.33, green: 0.33, blue: 0.73)
+    static let blueSoft = blue.opacity(0.09)
+    static let green = Color(red: 0.09, green: 0.44, blue: 0.33)
+    static let amber = Color(red: 0.64, green: 0.33, blue: 0.07)
+    static let red = Color(red: 0.75, green: 0.17, blue: 0.21)
 
     static let cardShadow = Color.black.opacity(0.06)
 }

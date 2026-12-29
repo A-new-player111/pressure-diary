@@ -73,6 +73,17 @@ jobs:
       - name: Validate and package IPA
         working-directory: mobile
         run: |
+          set -euo pipefail
+          phone=build/device/Build/Products/Release-iphoneos/PressureDiary.app
+          for target in Watch iOS; do
+            bundle="$phone"
+            if [[ "$target" == Watch ]]; then
+              watches=("$phone"/Watch/*.app)
+              bundle="${watches[0]}"
+            fi
+            codesign --force --sign - --entitlements "Config/$target.entitlements" --generate-entitlement-der "$bundle"
+            codesign -d --entitlements :- "$bundle" | python3 -c 'import plistlib,sys; assert plistlib.loads(sys.stdin.buffer.read())["com.apple.developer.healthkit"] is True'
+          done
           python3 scripts/package_unsigned_ipa.py \
             build/device/Build/Products/Release-iphoneos/PressureDiary.app \
             build/PressureDiary-unsigned.ipa

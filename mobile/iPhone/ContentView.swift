@@ -7,7 +7,7 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
             DashboardView()
-                .tabItem { Label("概览", systemImage: "waveform.path.ecg") }
+                .tabItem { Label("今天", systemImage: "waveform.path.ecg") }
                 .tag(0)
             MeasurementHistoryView()
                 .tabItem { Label("趋势", systemImage: "chart.xyaxis.line") }
@@ -22,6 +22,7 @@ struct ContentView: View {
                 .tabItem { Label("设置", systemImage: "gearshape") }
                 .tag(4)
         }
+        .preferredColorScheme(.light)
         .tint(RecoveryTheme.blue)
     }
 }
@@ -39,11 +40,12 @@ struct DashboardView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
-                    aiCoachCard
-                    metrics
-                    pressureCard
-                    trendCard
+                    recoveryHero
+                    dailySummary
                     liveWatchCard
+                    aiCoachCard
+                    trendCard
+                    metrics
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 20)
@@ -62,20 +64,103 @@ struct DashboardView: View {
         }
     }
 
+    private var syncText: String {
+        if store.isSyncing { return "同步中" }
+        if store.healthFailure != nil { return "读取失败" }
+        return latest == nil ? "等待数据" : "有记录"
+    }
+
     private var header: some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 5) {
-                Eyebrow(text: "Personal recovery lab")
-                Text("气压日记")
-                    .font(.recoveryTitle)
-                    .foregroundStyle(RecoveryTheme.ink)
-                Text(Date.now.formatted(.dateTime.weekday(.wide).month(.abbreviated).day()))
-                    .font(.subheadline)
-                    .foregroundStyle(RecoveryTheme.muted)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("RECOVERY LAB", systemImage: "chart.bar.fill").tracking(1)
+                Spacer()
+                Button { Task { await store.refresh() } } label: {
+                    Label(syncText, systemImage: "arrow.clockwise")
+                }.disabled(store.isSyncing)
+            }.font(.caption.bold())
+            Divider().padding(.vertical, 5)
+            Text(Date.now.formatted(.dateTime.weekday(.wide).month().day()))
+                .font(.caption).foregroundStyle(.secondary)
+            let hour = Calendar.current.component(.hour, from: Date())
+            Text(hour < 12 ? "早上好" : hour < 18 ? "下午好" : "晚上好").font(.largeTitle.bold())
+            if let error = store.healthFailure {
+                Text(error).font(.subheadline).foregroundStyle(RecoveryTheme.red)
             }
-            Spacer()
-            SyncBadge(text: store.isSyncing ? "同步中" : "已同步", isActive: store.isSyncing)
         }
+    }
+
+    private var recoveryHero: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Label("恢复参考", systemImage: "heart.fill")
+                Spacer()
+                if let date = latest?.date { Text(date, style: .date) }
+            }.font(.caption.bold())
+            HStack {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(store.pressure.score.map { String(Int((100 - $0).rounded())) } ?? "—")
+                        .font(.system(size: 62, weight: .bold, design: .rounded))
+                    Text(store.pressure.score == nil ? "等待基线" : "100 − 压力分")
+                        .font(.subheadline.bold()).foregroundStyle(Color(red: 1, green: 0.84, blue: 0.68))
+                }
+                Spacer()
+                ZStack {
+                    ForEach(0..<3) { index in
+                        Circle().stroke(Color.indigo.opacity(0.65), lineWidth: 1).padding(CGFloat(index * 10))
+                    }
+                    VStack(spacing: 2) {
+                        Text(hrv.map { String(format: "%.0f", $0) } ?? "—").font(.title.bold())
+                        Text("HRV · ms").font(.caption2)
+                    }
+                }.frame(width: 112, height: 112)
+            }
+            Divider().overlay(Color.white.opacity(0.2))
+            let points = store.readings.sorted { $0.date < $1.date }.suffix(14).compactMap { $0.rmssd }
+            if points.count > 1 {
+                Canvas { context, size in
+                    let low = points.min() ?? 0
+                    let range = max(1, (points.max() ?? 0) - low)
+                    var path = Path()
+                    for (i, value) in points.enumerated() {
+                        let point = CGPoint(x: CGFloat(i) * size.width / CGFloat(points.count - 1),
+                                            y: size.height * CGFloat(1 - (value - low) / range))
+                        if i == 0 { path.move(to: point) } else { path.addLine(to: point) }
+                    }
+                    context.stroke(path, with: .color(Color(red: 0.76, green: 0.78, blue: 1)), lineWidth: 2.5)
+                }.frame(height: 28).padding(.vertical, 4)
+            }
+            Text(points.count > 1 ? "最近的 RMSSD 变化" : "在 Apple Watch 上测量，查看变化趋势")
+                .font(.caption).foregroundStyle(.white.opacity(0.8))
+        }
+        .foregroundStyle(.white).padding(20)
+        .background(LinearGradient(colors: [Color(red: 0.29, green: 0.23, blue: 0.21), Color(white: 0.13), Color(red: 0.07, green: 0.07, blue: 0.11)], startPoint: .topTrailing, endPoint: .bottomLeading))
+        .clipShape(RoundedRectangle(cornerRadius: 30))
+        .shadow(color: .black.opacity(0.14), radius: 14, y: 8)
+    }
+
+    private var dailySummary: some View {
+        let summary = store.watchState.healthSummary
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("身体小结").font(.headline)
+            HStack(spacing: 10) {
+                tile("moon.fill", "昨夜睡眠", summary.sleepDurationHours.map { String(format: "%.1f h", $0) } ?? "—", RecoveryTheme.blue)
+                tile("figure.walk", "今日步数", summary.stepsToday.map { $0.formatted(.number.precision(.fractionLength(0))) } ?? "—", RecoveryTheme.amber)
+            }
+            Label(store.pressure.reasons.first ?? "积累更多测量记录后，可查看个人趋势", systemImage: "info.circle.fill")
+                .font(.subheadline).foregroundStyle(RecoveryTheme.green)
+                .padding().frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.green.opacity(0.07), in: RoundedRectangle(cornerRadius: 18))
+        }
+    }
+
+    private func tile(_ icon: String, _ title: String, _ value: String, _ color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Image(systemName: icon).foregroundStyle(color).padding(8).background(color.opacity(0.09), in: Circle())
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.title2.bold()).minimumScaleFactor(0.75).lineLimit(1)
+        }.padding().frame(maxWidth: .infinity, alignment: .leading)
+            .background(LinearGradient(colors: [.white, color.opacity(0.055)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 22))
     }
 
     private var aiCoachCard: some View {
@@ -657,7 +742,10 @@ struct SettingsView: View {
             List {
                 Section("数据") {
                     Label("HealthKit", systemImage: "heart.text.square")
-                    Label(store.isSyncing ? "正在同步" : "最近已同步", systemImage: "arrow.triangle.2.circlepath")
+                    Button { Task { await store.refresh() } } label: {
+                        Label(store.isSyncing ? "正在同步" : "同步健康数据", systemImage: "arrow.triangle.2.circlepath")
+                    }.disabled(store.isSyncing)
+                    if let error = store.healthFailure { Text(error).foregroundStyle(RecoveryTheme.red) }
                     Text("本应用只读取并保存在本机的健康数据。不会把 HRV 直接解释成心理压力诊断。")
                         .font(.caption)
                         .foregroundStyle(RecoveryTheme.muted)
