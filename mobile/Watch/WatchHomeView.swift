@@ -306,12 +306,7 @@ struct WatchHomeView: View {
 
     private var footer: some View {
         HStack(spacing: 7) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(footerTitle)
-                Text("向上翻页 · 转动表冠")
-                    .font(.system(size: 7, weight: .medium, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.34))
-            }
+            Text(footerTitle)
             .font(.system(size: 9, weight: .medium, design: .rounded))
             .foregroundStyle(Color.white.opacity(0.5))
 
@@ -380,7 +375,7 @@ private struct WatchPagedContainer<Content: View>: View {
                 content
             }
             .frame(width: proxy.size.width, alignment: .top)
-            .offset(y: -CGFloat(page) * proxy.size.height)
+            .offset(y: -CGFloat(max(0, min(pageCount - 1, Int(page.rounded())))) * proxy.size.height)
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
             .clipped()
             .animation(.spring(response: 0.34, dampingFraction: 0.86), value: page)
@@ -1041,12 +1036,9 @@ private struct WatchHealthPage: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 6) {
             HStack {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("健康概览")
-                        .font(.system(size: 16, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white)
-                    Text("向上轻扫或转动表冠")
-                }
+                Text("健康概览")
+                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .foregroundStyle(.white)
                 Spacer()
                 Button {
                     Task { await refresh() }
@@ -1140,7 +1132,7 @@ private struct WatchHealthPage: View {
                 .lineLimit(1)
         }
         .padding(.horizontal, 11)
-        .padding(.top, 9)
+        .padding(.top, 12)
         .padding(.bottom, 7)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .toolbar(.hidden, for: .navigationBar)
@@ -1402,6 +1394,9 @@ private struct WatchHRVTrendCard: View {
                     .font(.system(size: 12, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
                     .contentTransition(.numericText())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .layoutPriority(1)
                 if showsDisclosure {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 8, weight: .bold))
