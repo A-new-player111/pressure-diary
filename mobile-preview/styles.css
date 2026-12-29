@@ -1093,17 +1093,18 @@ button.watch-detail-history-item:hover { border-color: rgba(132,197,255,.34); ba
 .watch-ai-loader { width: 24px; height: 24px; border: 2px solid rgba(255,255,255,.18); border-top-color: #d7c9ff; border-radius: 50%; animation: ai-loader-spin .85s linear infinite; }
 
 /* Fourth Watch page: DeepSeek conversation relayed through the phone. */
-.watch-chat-page { gap: 6px; }
-.watch-chat-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; padding-right: 1px; scrollbar-width: none; overscroll-behavior: contain; }
-.watch-chat-page .watch-heading { margin-top: 7px; }
+.watch-chat-page { gap: 4px; }
+.watch-chat-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 1px; scrollbar-width: none; overscroll-behavior: contain; }
+.watch-chat-page .watch-heading { margin-top: -2px; }
 .watch-chat-page .watch-page-hint { flex: 0 0 auto; }
 .watch-chat-page .watch-chat-composer { flex: 0 0 auto; }
 .watch-chat-scroll::-webkit-scrollbar { display: none; }
-.watch-chat-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 195px; padding: 16px 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 20px; background: linear-gradient(150deg,rgba(99,94,209,.28),rgba(255,255,255,.035)); text-align: center; }
+.watch-chat-empty { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; min-height: 70px; padding: 8px 9px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: linear-gradient(150deg,rgba(99,94,209,.22),rgba(255,255,255,.035)); text-align: left; }
 .watch-chat-empty[hidden], .watch-chat-messages[hidden], .watch-chat-loading[hidden], .watch-chat-error[hidden], .watch-chat-prompts[hidden] { display: none; }
-.watch-chat-avatar { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 15px; color: #2b2748; background: linear-gradient(140deg,#ffe1a4,#d9caff); font-size: 11px; font-weight: 950; letter-spacing: -.04em; box-shadow: 0 10px 24px rgba(9,8,38,.28); }
-.watch-chat-empty strong { color: #fff; font-size: 11px; }
-.watch-chat-empty p { margin: 0; color: rgba(255,255,255,.56); font-size: 7.5px; line-height: 1.55; }
+.watch-chat-avatar { width: 30px; height: 30px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 11px; color: #2b2748; background: linear-gradient(140deg,#ffe1a4,#d9caff); font-size: 9px; font-weight: 950; letter-spacing: -.04em; box-shadow: 0 7px 18px rgba(9,8,38,.24); }
+.watch-chat-empty > div { min-width: 0; }
+.watch-chat-empty strong { display: block; color: #fff; font-size: 9.5px; }
+.watch-chat-empty p { margin: 2px 0 0; color: rgba(255,255,255,.56); font-size: 7px; line-height: 1.42; }
 .watch-chat-messages { display: flex; flex-direction: column; gap: 6px; }
 .watch-chat-bubble { max-width: 84%; padding: 7px 9px; border-radius: 13px; font-size: 8px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
 .watch-chat-bubble.is-user { align-self: flex-end; color: #17182b; background: linear-gradient(145deg,#e5e9ff,#c9d1ff); border-bottom-right-radius: 4px; }

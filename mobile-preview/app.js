@@ -1341,7 +1341,10 @@ async function generateAiCoachPlan({ force = false } = {}) {
 
 async function hydrateHealthData() {
   try {
-    const response = await fetch("./apple-health-summary.json", { cache: "no-store" });
+    let response = await fetch("./apple-health-summary.json", { cache: "no-store" });
+    if (!response.ok) {
+      response = await fetch("./apple-health-summary.example.json", { cache: "no-store" });
+    }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const summary = await response.json();
     const latest = Number(summary.latestHRV);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#091016">
   <title>气压日记 · iPhone / Apple Watch 预览</title>
-  <link rel="stylesheet" href="./styles.css?v=63-profile-icon-name">
+  <link rel="stylesheet" href="./styles.css?v=64-compact-watch-ui">
 </head>
 <body>
   <main class="preview-shell">
@@ -273,7 +273,6 @@
                   <span class="watch-derived-note">Time in Daylight</span>
                 </button>
               </div>
-              <div class="watch-page-hint"><button type="button" data-watch-page="0">↑ 返回测量</button><button type="button" data-watch-page="2">AI 建议 ↓</button></div>
             </section>
 
             <section class="watch-page watch-ai-page" data-watch-page="2" aria-hidden="true">
@@ -286,7 +285,7 @@
                   <p>AI 会结合 HRV、睡眠和活动给出状态解读与运动建议。</p>
                 </div>
               </div>
-              <div class="watch-page-hint"><button type="button" data-watch-page="1">↑ 返回概览</button><button type="button" data-watch-page="3">DeepSeek 对话 ↓</button><button type="button" class="watch-ai-request" id="watch-ai-request">AI 建议</button></div>
+              <div class="watch-page-hint"><button type="button" class="watch-ai-request" id="watch-ai-request">请求 AI 建议</button></div>
             </section>
 
             <section class="watch-page watch-chat-page" data-watch-page="3" aria-hidden="true">
@@ -295,8 +294,10 @@
               <div class="watch-chat-scroll" id="watch-chat-scroll" aria-live="polite">
                 <div class="watch-chat-empty" id="watch-chat-empty">
                   <span class="watch-chat-avatar" aria-hidden="true">LU</span>
-                  <strong>想问什么，都可以聊</strong>
-                  <p>健康、学习、写作、生活规划，或任何你好奇的问题。</p>
+                  <div>
+                    <strong>想问什么，都可以聊</strong>
+                    <p>健康、学习、写作、生活规划，或任何你好奇的问题。</p>
+                  </div>
                 </div>
                 <div class="watch-chat-messages" id="watch-chat-messages"></div>
                 <div class="watch-chat-loading" id="watch-chat-loading" hidden><span class="watch-ai-loader" aria-hidden="true"></span><span>DeepSeek 正在思考…</span></div>
@@ -312,7 +313,6 @@
                 <input id="watch-chat-input" type="text" maxlength="600" autocomplete="off" placeholder="随便聊聊…" aria-label="向 DeepSeek 提问">
                 <button type="submit" id="watch-chat-send" aria-label="发送问题">↑</button>
               </form>
-              <div class="watch-page-hint"><button type="button" data-watch-page="2">↑ 返回建议</button></div>
             </section>
 
             <section class="watch-detail-overlay" id="watch-detail-overlay" aria-hidden="true">
@@ -330,7 +330,7 @@
     </section>
 
     <aside class="watch-companion" aria-live="polite">
-      <div class="watch-companion-card"><span>APPLE WATCH</span><h2>拨动表冠，查看今天</h2><p>向上滑动或转动右侧滑轮，第二页查看 HRV、压力、睡眠、步数与日照，第三页查看 AI 今日建议，第四页直接和 DeepSeek 对话。</p></div>
+      <div class="watch-companion-card"><span>APPLE WATCH</span><h2>腕上四页，聚焦今天的信号</h2><p>测量状态、健康概览、AI 建议与 DeepSeek 对话各占一页。</p></div>
       <div class="watch-companion-card"><span>APPLE HEALTH · 12/24</span><div class="watch-companion-stat"><b>7,554</b><span>今日步数</span></div><div class="watch-companion-stat"><b>24 分钟</b><span>今日日照</span></div><div class="watch-companion-stat"><b>7h10m</b><span>昨夜睡眠</span></div></div>
       <div class="watch-companion-list"><div><span>最新 RMSSD</span><b>19 ms</b></div><div><span>个人基线</span><b>26.5 ms</b></div><div><span>今日中位数</span><b>33.2 ms</b></div></div>
     </aside>
@@ -354,7 +354,6 @@
       <button type="button" data-watch-page="1"><span>02</span>健康概览</button>
       <button type="button" data-watch-page="2"><span>03</span>AI 建议</button>
       <button type="button" data-watch-page="3"><span>04</span>DeepSeek 对话</button>
-      <small>也可以向上滑动屏幕或转动右侧表冠</small>
     </div>
 
     <section class="preview-auto-check" aria-label="每半小时自动检查设置">
@@ -371,6 +370,6 @@
 
     <div class="preview-notes"><span class="note-dot"></span><span id="preview-source-note">当前显示你提供的 Apple Health 导出样本，不是实时 Watch 数据。只有 Watch/iPhone 推送新样本后，这里才会切换为实时数据。</span></div>
   </main>
-  <script src="./app.js?v=63-profile-icon-name"></script>
+  <script src="./app.js?v=64-compact-watch-ui"></script>
 </body>
 </html>

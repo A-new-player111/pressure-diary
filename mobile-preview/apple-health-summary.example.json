@@ -1,0 +1,31 @@
+{
+  "generatedAt": "2026-12-24T10:00:00Z",
+  "date": "2026-12-24",
+  "source": "Synthetic preview sample",
+  "latestHRV": 33.2,
+  "latestHRVTimestamp": "2026-12-24 08:30:00 +0800",
+  "hrvDailyMedian": 33.2,
+  "hrvBaseline": 26.5,
+  "pressureScore": 29,
+  "pressureStatus": "low",
+  "pressureLabel": "压力偏低 · 恢复良好",
+  "pressureDerivedFrom": "合成预览数据，仅用于界面测试",
+  "hrvTrend": [
+    { "date": "2026-12-18", "value": 22.8, "count": 56 },
+    { "date": "2026-12-19", "value": 25.1, "count": 61 },
+    { "date": "2026-12-20", "value": 27.4, "count": 73 },
+    { "date": "2026-12-21", "value": 26.8, "count": 82 },
+    { "date": "2026-12-22", "value": 29.6, "count": 95 },
+    { "date": "2026-12-23", "value": 31.0, "count": 104 },
+    { "date": "2026-12-24", "value": 33.2, "count": 121 }
+  ],
+  "sleepScore": 78,
+  "sleepDurationText": "7h 10m",
+  "sleepDeepText": "1h 12m",
+  "sleepRemText": "1h 38m",
+  "sleepCoreText": "4h 20m",
+  "stepsToday": 7554,
+  "daylightMinutesToday": 24,
+  "latestHeartRate": 62,
+  "restingHeartRateToday": 57
+}

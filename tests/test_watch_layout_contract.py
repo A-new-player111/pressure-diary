@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 import re
 import unittest
 
@@ -54,6 +55,20 @@ class WatchLayoutContractTests(unittest.TestCase):
         values = tuple(int(part) for part in marketing.group(1).split("."))
         self.assertGreaterEqual(values, (0, 4, 5))
         self.assertGreaterEqual(int(build.group(1)), 9)
+
+    def test_clean_frontend_preview_has_synthetic_fallback(self):
+        app = self.read("mobile-preview/app.js")
+        self.assertIn("./apple-health-summary.example.json", app)
+        sample = json.loads(
+            (ROOT / "mobile-preview/apple-health-summary.example.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(sample["source"], "Synthetic preview sample")
+        self.assertNotIn("/home/", json.dumps(sample))
+
+    def test_clean_frontend_preview_does_not_repeat_visual_paging_hints(self):
+        source = self.read("mobile-preview/index.html")
+        self.assertNotIn("也可以向上滑动屏幕或转动右侧表冠", source)
+        self.assertNotIn("向上滑动或转动右侧滑轮，第二页", source)
 
 
 if __name__ == "__main__":
