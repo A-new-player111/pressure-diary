@@ -1,0 +1,60 @@
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class WatchLayoutContractTests(unittest.TestCase):
+    def read(self, relative: str) -> str:
+        return (ROOT / relative).read_text(encoding="utf-8")
+
+    def test_navigation_hint_is_not_duplicated(self):
+        source = self.read("mobile/Watch/WatchHomeView.swift")
+        self.assertNotIn("向上翻页 · 转动表冠", source)
+        self.assertNotIn("向上轻扫或转动表冠", source)
+        self.assertNotIn("Text(Date(), style: .time)", source)
+
+    def test_pager_offsets_only_by_integer_pages(self):
+        source = self.read("mobile/Watch/WatchHomeView.swift")
+        self.assertIn("Int(page.rounded())", source)
+        self.assertNotIn(".offset(y: -CGFloat(page) * proxy.size.height)", source)
+
+    def test_hrv_value_can_shrink_instead_of_clipping(self):
+        source = self.read("mobile/Watch/WatchHomeView.swift")
+        latest = source[source.index('Text(latest.map'):source.index('if showsDisclosure')]
+        self.assertIn(".lineLimit(1)", latest)
+        self.assertIn(".minimumScaleFactor", latest)
+        self.assertIn(".layoutPriority(1)", latest)
+
+    def test_watch_ai_plan_has_direct_and_durable_delivery(self):
+        source = self.read("mobile/Shared/WatchConnectivityService.swift")
+        queue = source[source.index("func queue(_ plan"):source.index("func sendAIChatRequest")]
+        self.assertIn('session.sendMessage(["aiPlan": data]', queue)
+        self.assertIn('session.updateApplicationContext([', queue)
+        self.assertIn("func session(_ session: WCSession, didReceiveApplicationContext", source)
+
+    def test_watch_healthkit_requests_workout_permission(self):
+        source = self.read("mobile/Shared/HealthKitService.swift")
+        self.assertIn("shareTypes.insert(HKObjectType.workoutType())", source)
+        self.assertRegex(source, r"requestAuthorization\(toShare:\s*shareTypes")
+
+    def test_ai_plan_can_use_a_conservative_empty_snapshot(self):
+        source = self.read("mobile/Shared/AICoachService.swift")
+        method = source[source.index("func generatePlan(context:"):source.index("func answerChat(")]
+        self.assertNotIn("guard context.hasHealthMetric", method)
+
+    def test_release_version_is_at_least_0_4_5(self):
+        source = self.read("mobile/project.yml")
+        marketing = re.search(r'MARKETING_VERSION: "([^"]+)"', source)
+        build = re.search(r'CURRENT_PROJECT_VERSION: "([^"]+)"', source)
+        self.assertIsNotNone(marketing)
+        self.assertIsNotNone(build)
+        values = tuple(int(part) for part in marketing.group(1).split("."))
+        self.assertGreaterEqual(values, (0, 4, 5))
+        self.assertGreaterEqual(int(build.group(1)), 9)
+
+
+if __name__ == "__main__":
+    unittest.main()
