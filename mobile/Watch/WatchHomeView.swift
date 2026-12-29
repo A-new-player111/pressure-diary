@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import SwiftUI
+import ImageIO
 #if canImport(Speech)
 import Speech
 #endif
@@ -9,7 +10,7 @@ import AVFoundation
 #endif
 
 /// A four-page Watch experience: measurement, Apple Health summary, AI advice,
-/// and a DeepSeek follow-up chat. Swipe between pages and use the Crown to scroll.
+/// and a DeepSeek follow-up chat. Swipe or turn the Digital Crown to move between pages.
 struct WatchHomeView: View {
     @StateObject private var controller = WatchSessionController()
     @State private var showDetails = false
@@ -31,52 +32,81 @@ struct WatchHomeView: View {
         return mood.color
     }
 
+    private var currentPage: Int {
+        max(0, min(3, Int(page.rounded())))
+    }
+
+    private var shouldShowAI: Bool {
+        currentPage == 2
+    }
+
+    private var shouldShowChat: Bool {
+        currentPage == 3
+    }
+
     var body: some View {
-        TabView(selection: $page) {
-            ScrollView {
-                measurementPage
-                    .accessibilityIdentifier("watch-measurement-page")
-            }
-            .tag(0.0)
-            ScrollView {
-                WatchHealthPage(
-                    summary: controller.state.healthSummary,
-                    livePressure: livePressure,
-                    isLoading: controller.state.isRefreshingHealth,
-                    refresh: {
-                        await controller.refreshFromWatch()
+        GeometryReader { geometry in
+            ZStack {
+                WatchBackdrop()
+                    .ignoresSafeArea()
+
+                WatchPagedContainer(page: $page, pageCount: 4) {
+                    VStack(spacing: 0) {
+                        measurementPage
+                            .frame(width: geometry.size.width, height: geometry.size.height)
+                            .accessibilityIdentifier("watch-measurement-page")
+                            .allowsHitTesting(currentPage == 0)
+                        WatchHealthPage(
+                            summary: controller.state.healthSummary,
+                            livePressure: livePressure,
+                            isLoading: controller.state.isRefreshingHealth,
+                            refresh: {
+                                await controller.refreshFromWatch()
+                            }
+                        )
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .accessibilityIdentifier("watch-health-page")
+                        .allowsHitTesting(currentPage == 1)
+                        WatchAIPage(
+                            plan: controller.state.aiPlan,
+                            error: controller.state.aiError,
+                            isGenerating: controller.state.isGeneratingAI,
+                            isConnected: controller.state.isConnected,
+                            requestGeneration: {
+                                controller.requestAIGeneration()
+                            },
+                            requestSync: {
+                                controller.requestAISync()
+                            }
+                        )
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .accessibilityIdentifier("watch-ai-page")
+                        .allowsHitTesting(shouldShowAI)
+                        WatchAIChatPage(
+                            messages: controller.state.aiChatMessages,
+                            isSending: controller.state.isSendingAIChat,
+                            error: controller.state.aiChatError,
+                            send: { question in
+                                controller.sendAIChatQuestion(question)
+                            }
+                        )
+                        .frame(width: geometry.size.width, height: geometry.size.height)
+                        .accessibilityIdentifier("watch-ai-chat-page")
+                        .allowsHitTesting(shouldShowChat)
                     }
+                }
+                .frame(width: geometry.size.width, height: geometry.size.height)
+                .digitalCrownRotation(
+                    $page,
+                    from: 0,
+                    through: 3,
+                    by: 1,
+                    sensitivity: .high,
+                    isContinuous: false,
+                    isHapticFeedbackEnabled: true
                 )
-                .accessibilityIdentifier("watch-health-page")
             }
-            .tag(1.0)
-            WatchAIPage(
-                plan: controller.state.aiPlan,
-                error: controller.state.aiError,
-                isGenerating: controller.state.isGeneratingAI,
-                isConnected: controller.state.isConnected,
-                requestGeneration: {
-                    controller.requestAIGeneration()
-                },
-                requestSync: {
-                    controller.requestAISync()
-                }
-            )
-            .accessibilityIdentifier("watch-ai-page")
-            .tag(2.0)
-            WatchAIChatPage(
-                messages: controller.state.aiChatMessages,
-                isSending: controller.state.isSendingAIChat,
-                error: controller.state.aiChatError,
-                send: { question in
-                    controller.sendAIChatQuestion(question)
-                }
-            )
-            .accessibilityIdentifier("watch-ai-chat-page")
-            .tag(3.0)
         }
-        .tabViewStyle(.page(indexDisplayMode: .never))
-        .background(WatchBackdrop().ignoresSafeArea())
         .sheet(isPresented: $showDetails) {
             WatchDetailsView(
                 state: controller.state,
@@ -107,9 +137,6 @@ struct WatchHomeView: View {
 
             Spacer(minLength: 5)
 
-            if controller.state.rmssd != nil && !controller.state.isCollecting {
-                Text("结果出来啦").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
-            }
             mascotButton
 
             VStack(spacing: 3) {
@@ -173,15 +200,11 @@ struct WatchHomeView: View {
             }
             controller.toggle()
         } label: {
-            VStack(spacing: 3) {
             WatchMascotView(
                 isCollecting: controller.state.isCollecting,
                 mood: mood
             )
-            .frame(width: 90, height: 90)
-            Text(controller.state.isCollecting ? "暂停测量" : (didAttemptMeasurement ? "再测一次" : "开始测量"))
-                .font(.caption.bold()).foregroundStyle(accentColor)
-            }
+            .frame(width: 88, height: 88)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -273,7 +296,7 @@ struct WatchHomeView: View {
         HStack(spacing: 7) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(controller.state.isCollecting ? "正在采集 RR" : "点击角色开始")
-                Text("左右切页 · 表冠滚动")
+                Text("向上翻页 · 转动表冠")
                     .font(.system(size: 7, weight: .medium, design: .rounded))
                     .foregroundStyle(Color.white.opacity(0.34))
             }
@@ -314,6 +337,46 @@ private struct WatchBackdrop: View {
             startPoint: .top,
             endPoint: .bottom
         )
+    }
+}
+
+/// Compact watchOS-compatible vertical pager. Apple's vertical `TabView`
+/// style is not available on watchOS, so Digital Crown state offsets each
+/// page directly while a vertical drag gesture performs the same transition.
+private struct WatchPagedContainer<Content: View>: View {
+    @Binding var page: Double
+    let pageCount: Int
+    let content: Content
+
+    init(page: Binding<Double>, pageCount: Int = 4, @ViewBuilder content: () -> Content) {
+        self._page = page
+        self.pageCount = max(1, pageCount)
+        self.content = content()
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                content
+            }
+            .frame(width: proxy.size.width, alignment: .top)
+            .offset(y: -CGFloat(page) * proxy.size.height)
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+            .clipped()
+            .animation(.spring(response: 0.34, dampingFraction: 0.86), value: page)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 18)
+                    .onEnded { value in
+                        let vertical = abs(value.translation.height)
+                        let horizontal = abs(value.translation.width)
+                        guard vertical > 34, vertical > horizontal else { return }
+                        let direction = value.translation.height < 0 ? 1 : -1
+                        let current = Int(page.rounded())
+                        page = Double(max(0, min(pageCount - 1, current + direction)))
+                    }
+            )
+        }
     }
 }
 
@@ -686,15 +749,13 @@ private struct WatchAIChatPage: View {
                     .accessibilityLabel(speech.isListening ? "停止语音输入" : "语音输入")
                 }
 
-
+                if visibleMessages.isEmpty {
+                    emptyState
+                }
 
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
                         LazyVStack(alignment: .leading, spacing: 6) {
-                            if visibleMessages.isEmpty {
-                                emptyState
-                                if !isSending { quickPromptRow }
-                            }
                             ForEach(visibleMessages) { message in
                                 chatBubble(message)
                                     .id(message.id)
@@ -740,7 +801,9 @@ private struct WatchAIChatPage: View {
                         .background(Color.orange.opacity(0.13), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
 
-
+                if visibleMessages.isEmpty && !isSending {
+                    quickPromptRow
+                }
 
                 composer
             }
@@ -1511,19 +1574,20 @@ private struct WatchMascotView: View {
     let isCollecting: Bool
     let mood: WatchPressureMood
     @State private var mascotIndex = 0
+    @State private var mascotFrame: CGImage?
     @State private var isFloating = false
 
     var body: some View {
         Group {
-            if mascotAssetIsAvailable {
-                Image(mascotAssetName)
+            if let mascotFrame {
+                Image(decorative: mascotFrame, scale: 2)
                     .resizable()
                     .interpolation(.high)
                     .scaledToFit()
                     .frame(width: 88, height: 88)
                     .shadow(color: mood.color.opacity(isCollecting ? 0.62 : 0.24), radius: isCollecting ? 14 : 7)
             } else {
-                fallbackMascot
+                fallbackMascot.scaleEffect(0.62)
             }
         }
         .frame(width: 88, height: 88)
@@ -1531,6 +1595,7 @@ private struct WatchMascotView: View {
         .scaleEffect(mascotAssetIsStatic ? 1 : (isFloating ? 1.012 : 0.996))
         .rotationEffect(.degrees(mascotAssetIsStatic ? 0 : (isFloating ? 0.6 : -0.6)))
         .animation(mascotAssetIsStatic ? nil : .easeInOut(duration: 1.8).repeatForever(autoreverses: true), value: isFloating)
+        .task(id: mascotAssetName) { mascotFrame = loadMascotFrame() }
         .onAppear { isFloating = true }
         .onChange(of: isCollecting) { _ in rotateMascot() }
         .onChange(of: mood.title) { _ in rotateMascot() }
@@ -1575,8 +1640,21 @@ private struct WatchMascotView: View {
         mascotIndex += 1
     }
 
-    private var mascotAssetIsAvailable: Bool {
-        resourceExists(mascotAssetName)
+    // Loose GIF/JPEG resources may exist even when named image lookup fails.
+    private func loadMascotFrame() -> CGImage? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 176
+        ]
+        for ext in ["jpeg", "jpg", "gif"] {
+            guard let url = Bundle.main.url(forResource: mascotAssetName, withExtension: ext),
+                  let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let frame = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+            else { continue }
+            return frame
+        }
+        return nil
     }
 
     /// High stress uses several static frames and minimal motion; lower-stress
