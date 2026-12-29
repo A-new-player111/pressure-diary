@@ -1,5 +1,8 @@
 name: build-unsigned-ipa
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [main]
@@ -104,3 +107,18 @@ jobs:
           path: |
             mobile/build/PressureDiary-unsigned.ipa
             mobile/build/PressureDiary-unsigned.ipa.sha256
+
+      - name: Publish installable pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="pressure-diary-${GITHUB_SHA::7}"
+          gh release create "$tag" \
+            mobile/build/PressureDiary-unsigned.ipa \
+            mobile/build/PressureDiary-unsigned.ipa.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --prerelease \
+            --title "Pressure Diary ${tag}" \
+            --notes "Unsigned iPhone + Apple Watch build. Import through SideStore, which signs it with the local Apple ID."
