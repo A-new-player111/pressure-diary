@@ -118,9 +118,10 @@ final class HealthKitService {
     /// rate reading. The caller should fall back to the RMSSD quantity sample
     /// when HealthKit has not written a heartbeat series (for example because
     /// the Watch had not yet completed a 1-minute HRV measurement).
-    func fetchLatestHeartbeatRR(now: Date = .now) async throws -> [Double] {
+    func fetchLatestHeartbeatRR(since: Date, end: Date = .now) async throws -> [Double] {
         guard let seriesType = heartbeatReadType else { return [] }
-        let predicate = HKQuery.predicateForSamples(withStart: now.addingTimeInterval(-120), end: now, options: [.strictStartDate, .strictEndDate])
+        guard since < end else { return [] }
+        let predicate = HKQuery.predicateForSamples(withStart: since, end: end, options: [.strictStartDate, .strictEndDate])
         let sort = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[Double], Error>) in
             var queryFinished = false
@@ -548,7 +549,7 @@ final class HealthKitService {
     ) -> HKObserverHandle? { nil }
     func fetchLatestHRVSample(now: Date = .now) async throws -> LatestHRVSample? { nil }
     func fetchLatestHRVSample(since: Date, now: Date = .now) async throws -> LatestHRVSample? { nil }
-    func fetchLatestHeartbeatRR(now: Date = .now) async throws -> [Double] { [] }
+    func fetchLatestHeartbeatRR(since: Date, end: Date = .now) async throws -> [Double] { [] }
     func fetchWatchRMSSD(start: Date, end: Date) async throws -> [LatestHRVSample] { [] }
     func fetchRecentHRVSamples(days: Int = 14, now: Date = .now) async throws -> [LatestHRVSample] { [] }
     func fetchPressureCheckHistory(days: Int = 14, now: Date = .now) async throws -> [PressureCheckRecord] { [] }

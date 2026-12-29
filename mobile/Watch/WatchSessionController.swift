@@ -22,6 +22,7 @@ final class WatchSessionController: ObservableObject {
     private let aiChatCacheKey = "recovery-lab.watch-ai-chat.v1"
     private var lastProcessedHRVTimestamp: Date?
     private var lastAutomaticCheckStartedAt: Date?
+    private var measurementStartedAt: Date?
     private var collectionGeneration = 0
     private var autoCheckTimer: Timer?
     private var sceneActivationObserver: NSObjectProtocol?
@@ -153,13 +154,13 @@ final class WatchSessionController: ObservableObject {
             guard let self else { return }
             self.state.isCollecting = false
             self.state.collectionError = message
-            self.updateDisplayedHRVFromLatestSample()
+            self.measurementStartedAt = nil
         }
         workout.onSessionEnded = { [weak self] in
             guard let self else { return }
             self.collectionGeneration += 1
             self.state.isCollecting = false
-            self.updateDisplayedHRVFromLatestSample()
+            self.measurementStartedAt = nil
         }
         RecoveryLabRuntime.shared.register(self)
         recoverActiveWorkoutIfAvailable()
@@ -170,11 +171,9 @@ final class WatchSessionController: ObservableObject {
             guard let self, !self.state.isCollecting else { return }
             if await self.workout.recoverActiveSessionIfNeeded() {
                 self.state.isCollecting = true
+                self.measurementStartedAt = .now
                 LocalLiveBridgeClient.shared.sendMeasurementState("measuring")
                 try? await self.healthKit.requestAuthorization()
-                if let rr = try? await self.healthKit.fetchLatestHeartbeatRR(), !rr.isEmpty {
-                    rr.forEach { self.ingestRR(milliseconds: $0) }
-                }
             }
         }
     }
@@ -514,6 +513,8 @@ final class WatchSessionController: ObservableObject {
     func start() {
         collectionGeneration += 1
         let generation = collectionGeneration
+        let startedAt = Date()
+        measurementStartedAt = startedAt
         state.isCollecting = true
         state.collectionError = nil
         state.validRRCount = 0
@@ -535,26 +536,20 @@ final class WatchSessionController: ObservableObject {
                 // Ask once for the full HealthKit set, including heartbeat
                 // series, before starting the workout session.
                 try await self.healthKit.requestAuthorization()
-                try await self.workout.start()
+                try await self.workout.start(startedAt: startedAt)
                 guard generation == self.collectionGeneration, self.state.isCollecting else {
                     self.workout.stop()
                     return
-                }
-                // Prefer a genuine beat-to-beat series if watchOS saved one
-                // around the workout start. If none exists, keep the live
-                // heart-rate stream and wait for a real RMSSD sample.
-                if let rr = try? await self.healthKit.fetchLatestHeartbeatRR(), !rr.isEmpty {
-                    rr.forEach { self.ingestRR(milliseconds: $0) }
                 }
             } catch {
                 guard generation == self.collectionGeneration else { return }
                 self.workout.stop()
                 self.state.isCollecting = false
+                self.measurementStartedAt = nil
                 let detail = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
                 self.state.collectionError = detail.isEmpty
                     ? "无法启动 Apple Watch 实时采集，请检查 HealthKit 与运动会话权限"
                     : detail
-                self.updateDisplayedHRVFromLatestSample()
                 self.transport.send(
                     CurrentVitals(
                         heartRate: self.state.heartRate,
@@ -575,6 +570,7 @@ final class WatchSessionController: ObservableObject {
         collectionGeneration += 1
         workout.stop()
         state.isCollecting = false
+        measurementStartedAt = nil
         let stoppedVitals = CurrentVitals(
             heartRate: state.heartRate,
             hrv: state.rmssd,
@@ -587,7 +583,6 @@ final class WatchSessionController: ObservableObject {
         )
         state.vitals = stoppedVitals
         transport.send(stoppedVitals)
-        updateDisplayedHRVFromLatestSample()
     }
 
     /// Handles real heart-rate samples from HKLiveWorkoutBuilder. Heart rate
@@ -615,7 +610,9 @@ final class WatchSessionController: ObservableObject {
     /// from an HKQuantitySample; it does not manufacture RR intervals from
     /// heart rate.
     func ingestMeasuredHRV(_ rmssd: Double, timestamp: Date) {
-        guard rmssd.isFinite, rmssd > 0, state.isCollecting else { return }
+        guard rmssd.isFinite, rmssd > 0, state.isCollecting,
+              let measurementStartedAt,
+              timestamp >= measurementStartedAt.addingTimeInterval(-1) else { return }
         let classification = PressureCheckClassifier.classify(hrv: rmssd)
         state.vitals = CurrentVitals(
             heartRate: state.heartRate,
@@ -731,6 +728,7 @@ private final class WatchWorkoutCoordinator: NSObject, HKWorkoutSessionDelegate,
     private var handledHeartbeatSeriesStart: Date?
     private var lastHeartRateSampleDate: Date?
     private var lastRRPublishAt: Date?
+    private var measurementStartedAt: Date?
     var onHeartRate: ((Double) -> Void)?
     var onRRInterval: ((Double) -> Void)?
     var onRRValue: ((Double, Date) -> Void)?
@@ -746,11 +744,12 @@ private final class WatchWorkoutCoordinator: NSObject, HKWorkoutSessionDelegate,
         recoveredBuilder.delegate = self
         session = active
         builder = recoveredBuilder
+        measurementStartedAt = .now
         startRRMonitor()
         return true
     }
 
-    func start() async throws {
+    func start(startedAt: Date) async throws {
         guard HKHealthStore.isHealthDataAvailable() else { throw WorkoutError.unavailable }
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .other
@@ -761,7 +760,8 @@ private final class WatchWorkoutCoordinator: NSObject, HKWorkoutSessionDelegate,
         builder.dataSource = HKLiveWorkoutDataSource(healthStore: healthStore, workoutConfiguration: configuration)
         session.delegate = self
         builder.delegate = self
-        let start = Date()
+        let start = startedAt
+        measurementStartedAt = startedAt
         // Keep the non-Sendable HealthKit objects actor-isolated by starting
         // them here and only passing a Sendable result across the callback.
         session.startActivity(with: start)
@@ -793,6 +793,7 @@ private final class WatchWorkoutCoordinator: NSObject, HKWorkoutSessionDelegate,
         handledHeartbeatSeriesStart = nil
         lastHeartRateSampleDate = nil
         lastRRPublishAt = nil
+        measurementStartedAt = nil
         builder?.endCollection(withEnd: Date()) { [weak self] _, _ in
             self?.session?.end()
             self?.session = nil
@@ -839,13 +840,17 @@ private final class WatchWorkoutCoordinator: NSObject, HKWorkoutSessionDelegate,
     /// a series, allowing the authoritative RMSSD quantity sample to be used.
     private func emitHeartbeatSeriesIfNeeded(around date: Date) async -> Bool {
         let seriesType = HKObjectType.seriesType(forIdentifier: HKDataTypeIdentifierHeartbeatSeries)
-        guard let seriesType else { return false }
-        let predicate = HKQuery.predicateForSamples(withStart: date.addingTimeInterval(-180), end: date.addingTimeInterval(30), options: [.strictStartDate, .strictEndDate])
+        guard let seriesType, let measurementStartedAt else { return false }
+        let lowerBound = max(date.addingTimeInterval(-180), measurementStartedAt)
+        guard lowerBound < date.addingTimeInterval(30) else { return false }
+        let predicate = HKQuery.predicateForSamples(withStart: lowerBound, end: date.addingTimeInterval(30), options: [.strictStartDate, .strictEndDate])
         let sort = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]
         let handledStart = handledHeartbeatSeriesStart
+        let minimumSampleStart = measurementStartedAt
         let rr: [Double] = await withCheckedContinuation { continuation in
             let query = HKSampleQuery(sampleType: seriesType, predicate: predicate, limit: 1, sortDescriptors: sort) { [healthStore] _, samples, _ in
                 guard let series = (samples as? [HKHeartbeatSeriesSample])?.first,
+                      series.startDate >= minimumSampleStart,
                       series.startDate != handledStart else {
                     continuation.resume(returning: [])
                     return
@@ -918,7 +923,7 @@ private final class WatchWorkoutCoordinator: NSObject, HKWorkoutSessionDelegate,
                 // rather than constructing RR intervals from heart rate.
                 let fresh = (samples as? [HKQuantitySample] ?? [])
                     .filter {
-                        $0.startDate >= Date().addingTimeInterval(-120)
+                        $0.startDate >= (self.measurementStartedAt ?? Date())
                             && $0.sourceRevision.source.name.range(of: "iphone", options: [.caseInsensitive]) == nil
                     }
                     .sorted { $0.startDate < $1.startDate }
@@ -975,7 +980,7 @@ private final class WatchWorkoutCoordinator {
     var onError: ((String) -> Void)?
     var onSessionEnded: (() -> Void)?
     func recoverActiveSessionIfNeeded() async -> Bool { false }
-    func start() async throws {}
+    func start(startedAt: Date) async throws {}
     func stop() {}
 }
 #endif
