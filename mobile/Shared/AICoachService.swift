@@ -683,12 +683,11 @@ final class AICoachService {
         var payload: [String: Any] = [
             "model": model,
             "messages": [
-                ["role": "system", "content": "Reply with JSON only."],
-                ["role": "user", "content": "Return {\"ok\":true} as JSON."],
+                ["role": "system", "content": "Reply briefly to confirm the API connection."],
+                ["role": "user", "content": "Reply OK."],
             ],
-            "response_format": ["type": "json_object"],
             "stream": false,
-            "max_tokens": 32,
+            "max_tokens": 16,
         ]
         if model.hasPrefix("deepseek-v3.2") || model.hasPrefix("deepseek-flash") {
             payload["thinking"] = ["type": "disabled"]
@@ -705,10 +704,12 @@ final class AICoachService {
         guard (200..<300).contains(response.statusCode) else {
             throw decodedDeepSeekError(data: data, status: response.statusCode)
         }
-        guard let object = try? JSONSerialization.jsonObject(with: data),
-              let content = Self.chatCompletionText(from: object),
-              let contentData = Self.stripJSONFence(content).data(using: .utf8),
-              (try? JSONSerialization.jsonObject(with: contentData)) != nil else {
+        // A valid authenticated chat response proves the key and endpoint are
+        // usable. Some compatible models return plain text even when asked for
+        // JSON, so response content must not decide whether authentication works.
+        guard let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let choices = object["choices"] as? [[String: Any]],
+              !choices.isEmpty else {
             throw AICoachError.decoding
         }
         return AICoachStatus(

@@ -24,6 +24,21 @@ final class LocalLiveBridgeClient {
         return generated
     }()
 
+    private var appGroupIdentifier: String? {
+        let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.mini.pressurediary"
+        let candidates = ["group.\(bundleIdentifier)", "group.com.mini.pressurediary"]
+        return candidates.first {
+            FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: $0) != nil
+        }
+    }
+
+    private var sharedBridgeFileURL: URL? {
+        guard let appGroupIdentifier else { return nil }
+        return FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: appGroupIdentifier
+        )?.appendingPathComponent("live-bridge-url.txt")
+    }
+
     var endpointURL: URL? {
         get {
             if let raw = UserDefaults.standard.string(forKey: defaultsKey)?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -32,9 +47,7 @@ final class LocalLiveBridgeClient {
                ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
                 return url
             }
-            if let shared = FileManager.default.containerURL(
-                forSecurityApplicationGroupIdentifier: "group.com.mini.pressurediary"
-            )?.appendingPathComponent("live-bridge-url.txt"),
+            if let shared = sharedBridgeFileURL,
                let raw = try? String(contentsOf: shared, encoding: .utf8)
                     .trimmingCharacters(in: .whitespacesAndNewlines),
                !raw.isEmpty,
@@ -51,9 +64,7 @@ final class LocalLiveBridgeClient {
             } else {
                 UserDefaults.standard.set(trimmed, forKey: defaultsKey)
             }
-            if let shared = FileManager.default.containerURL(
-                forSecurityApplicationGroupIdentifier: "group.com.mini.pressurediary"
-            )?.appendingPathComponent("live-bridge-url.txt") {
+            if let shared = sharedBridgeFileURL {
                 try? trimmed.write(to: shared, atomically: true, encoding: .utf8)
             }
         }
