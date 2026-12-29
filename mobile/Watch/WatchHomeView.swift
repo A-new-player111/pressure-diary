@@ -781,6 +781,8 @@ private struct WatchAIChatPage: View {
                     .disabled(isSending)
                     .accessibilityLabel(speech.isListening ? "停止语音输入" : "语音输入")
                 }
+                .padding(.trailing, 42)
+                .offset(y: -14)
 
                 if visibleMessages.isEmpty {
                     emptyState
@@ -841,7 +843,7 @@ private struct WatchAIChatPage: View {
                 composer
             }
             .padding(.horizontal, 11)
-            .padding(.top, 5)
+            .padding(.top, 0)
             .padding(.bottom, 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .toolbar(.hidden, for: .navigationBar)
