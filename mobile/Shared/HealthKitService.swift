@@ -45,12 +45,22 @@ final class HealthKitService {
         guard HKHealthStore.isHealthDataAvailable() else { throw HealthKitError.unavailable }
         var authorizationTypes = readTypes
         if let heartbeatReadType { authorizationTypes.insert(heartbeatReadType) }
+        var shareTypes = Set<HKSampleType>()
+        #if os(watchOS)
+        shareTypes.insert(HKObjectType.workoutType())
+        #endif
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             var didResume = false
-            healthStore.requestAuthorization(toShare: [], read: authorizationTypes) { success, error in
+            healthStore.requestAuthorization(toShare: shareTypes, read: authorizationTypes) { success, error in
                 guard !didResume else { return }
                 didResume = true
-                if let error { continuation.resume(throwing: error) }
+                if let error {
+                    if error.localizedDescription.lowercased().contains("authoriz") {
+                        continuation.resume(throwing: HealthKitError.denied)
+                    } else {
+                        continuation.resume(throwing: error)
+                    }
+                }
                 else if success { continuation.resume() }
                 else { continuation.resume(throwing: HealthKitError.denied) }
             }

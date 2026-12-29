@@ -27,6 +27,7 @@ final class WatchSessionController: ObservableObject {
     private var autoCheckTimer: Timer?
     private var sceneActivationObserver: NSObjectProtocol?
     private var aiChatTimeoutTask: Task<Void, Never>?
+    private var aiGenerationTimeoutTask: Task<Void, Never>?
 
     init() {
         transport.activate()
@@ -51,12 +52,16 @@ final class WatchSessionController: ObservableObject {
                     self.state.isGeneratingAI = true
                     self.state.aiError = nil
                 case "aiFailed":
+                    self.aiGenerationTimeoutTask?.cancel()
+                    self.aiGenerationTimeoutTask = nil
                     self.state.isGeneratingAI = false
                     if self.state.pendingAIChatRequestId == nil {
                         self.state.aiError = "iPhone 没有生成 AI 建议。请确认 iPhone 已完成 DeepSeek 配置后再试。"
                         UserDefaults.standard.set(self.state.aiError, forKey: self.aiFailureCacheKey)
                     }
                 case "aiReady":
+                    self.aiGenerationTimeoutTask?.cancel()
+                    self.aiGenerationTimeoutTask = nil
                     if self.state.pendingAIChatRequestId == nil {
                         self.state.isGeneratingAI = false
                         self.state.aiError = nil
@@ -73,6 +78,8 @@ final class WatchSessionController: ObservableObject {
                 self.state.aiError = nil
                 self.state.isGeneratingAI = false
                 self.state.aiRequestedAt = nil
+                self.aiGenerationTimeoutTask?.cancel()
+                self.aiGenerationTimeoutTask = nil
                 self.state.isConnected = true
                 self.persistChecks()
             }
@@ -349,6 +356,15 @@ final class WatchSessionController: ObservableObject {
         state.aiRequestedAt = .now
         state.isGeneratingAI = true
         transport.sendCommand("generateAI")
+        aiGenerationTimeoutTask?.cancel()
+        aiGenerationTimeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 45_000_000_000)
+            guard !Task.isCancelled, let self, self.state.isGeneratingAI else { return }
+            self.state.isGeneratingAI = false
+            self.state.aiError = self.state.isConnected
+                ? "iPhone 没有返回 AI 建议，请重试一次。"
+                : "iPhone 未连接，请把两台设备靠近后重试。"
+        }
         // The phone answers with either `aiPlan` (success), `aiRequested`
         // (generation already running), or `aiFailed` (configuration missing).
     }

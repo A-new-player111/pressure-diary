@@ -723,7 +723,6 @@ final class AICoachService {
     }
 
     func generatePlan(context: AICoachContext) async throws -> AICoachPlan {
-        guard context.hasHealthMetric else { throw AICoachError.noData }
         switch providerMode {
         case .deepseekDirect:
             return try await generateDeepSeekPlan(context: context)

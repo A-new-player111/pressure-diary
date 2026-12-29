@@ -101,18 +101,21 @@ final class WatchConnectivityService: NSObject, ObservableObject {
         guard WCSession.isSupported() else { return }
         let session = WCSession.default
         guard let data = try? JSONEncoder().encode(plan) else { return }
+        if session.isReachable {
+            session.sendMessage(["aiPlan": data], replyHandler: nil)
+        }
         if data.count <= 12 * 1024 {
             do {
                 try session.updateApplicationContext([
                     "aiPlan": data,
                     "updatedAt": Date().timeIntervalSince1970
                 ])
-                return
             } catch {
-                // fallback below
+                session.transferUserInfo(["aiPlan": data])
             }
+        } else {
+            session.transferUserInfo(["aiPlan": data])
         }
-        session.transferUserInfo(["aiPlan": data])
     }
 
     /// Sends a Watch question to the paired iPhone. The payload contains only
@@ -317,11 +320,9 @@ extension WatchConnectivityService: WCSessionDelegate {
         receive(userInfo)
     }
 
-    #if os(iOS)
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         receive(applicationContext)
     }
-    #endif
 
     private func receive(_ message: [String: Any]) {
         if let data = message["vitals"] as? Data, let vitals = try? JSONDecoder().decode(CurrentVitals.self, from: data) {

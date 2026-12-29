@@ -141,7 +141,7 @@ struct WatchHomeView: View {
 
             VStack(spacing: 3) {
                 Text(statusTitle)
-                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .font(.system(size: 17, weight: .bold, design: .rounded))
                     .foregroundStyle(accentColor)
                     .minimumScaleFactor(0.7)
                     .lineLimit(1)
@@ -165,8 +165,8 @@ struct WatchHomeView: View {
             footer
         }
         .padding(.horizontal, 10)
-        .padding(.top, 7)
-        .padding(.bottom, 6)
+        .padding(.top, 4)
+        .padding(.bottom, 4)
     }
 
     private var header: some View {
@@ -182,12 +182,12 @@ struct WatchHomeView: View {
 
             Spacer()
 
-            VStack(alignment: .trailing, spacing: 1) {
-                Text(Date(), style: .time)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color.white.opacity(0.9))
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(controller.state.isConnected ? accentColor : Color.white.opacity(0.35))
+                    .frame(width: 5, height: 5)
                 Text(controller.state.isConnected ? "已连接" : "未连接")
-                    .font(.system(size: 8, weight: .medium, design: .rounded))
+                    .font(.system(size: 8, weight: .semibold, design: .rounded))
                     .foregroundStyle(controller.state.isConnected ? accentColor : Color.white.opacity(0.45))
             }
         }
@@ -204,7 +204,7 @@ struct WatchHomeView: View {
                 isCollecting: controller.state.isCollecting,
                 mood: mood
             )
-            .frame(width: 88, height: 88)
+            .frame(width: 80, height: 80)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -213,7 +213,7 @@ struct WatchHomeView: View {
     }
 
     private var statusTitle: String {
-        if controller.state.collectionError?.localizedCaseInsensitiveContains("com.apple.developer.healthkit") == true { return "缺少健康权限" }
+        if isPermissionError { return "缺少健康权限" }
         if controller.state.isCollecting { return "正在感受你的节奏" }
         if controller.state.rmssd == nil {
             return didAttemptMeasurement ? "数据不足" : "快来测一下当前的状态"
@@ -222,7 +222,9 @@ struct WatchHomeView: View {
     }
 
     private var statusDetail: String {
-        if controller.state.collectionError?.localizedCaseInsensitiveContains("com.apple.developer.healthkit") == true { return "请检查手表 App 的签名" }
+        if isPermissionError {
+            return "请在 iPhone 健康 App 中允许读取心率和 HRV，然后重新打开手表 App"
+        }
         if controller.state.isCollecting {
             if let error = controller.state.collectionError { return error }
             return controller.state.rmssd == nil ? "保持手腕放松，正在获取 RR" : "正在更新你的 HRV"
@@ -234,6 +236,13 @@ struct WatchHomeView: View {
                 : "点一下角色，看看今天的压力"
         }
         return mood.subtitle
+    }
+
+    private var isPermissionError: Bool {
+        guard let error = controller.state.collectionError?.lowercased() else { return false }
+        return error.contains("not authorized")
+            || error.contains("没有获得 healthkit")
+            || error.contains("com.apple.developer.healthkit")
     }
 
     private func resultValue(_ rmssd: Double) -> some View {
@@ -298,7 +307,7 @@ struct WatchHomeView: View {
     private var footer: some View {
         HStack(spacing: 7) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(controller.state.isCollecting ? "正在采集 RR" : "点击角色开始")
+                Text(footerTitle)
                 Text("向上翻页 · 转动表冠")
                     .font(.system(size: 7, weight: .medium, design: .rounded))
                     .foregroundStyle(Color.white.opacity(0.34))
@@ -318,6 +327,13 @@ struct WatchHomeView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("测量详情")
         }
+    }
+
+    private var footerTitle: String {
+        if controller.state.isCollecting { return "正在采集新样本" }
+        if controller.state.collectionError != nil { return "健康权限或运动会话异常" }
+        if didAttemptMeasurement && controller.state.rmssd == nil { return "本次没有新的 HRV" }
+        return "点击角色开始"
     }
 }
 
@@ -750,15 +766,15 @@ private struct WatchAIChatPage: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .center) {
                     Text("问问 DeepSeek")
-                        .font(.system(size: 16, weight: .heavy, design: .rounded))
+                        .font(.system(size: 15, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white)
                     Spacer()
                     Button(action: toggleSpeechInput) {
                         Image(systemName: speech.isListening ? "stop.circle.fill" : "mic.fill")
-                            .font(.system(size: 15, weight: .bold))
+                            .font(.system(size: 14, weight: .bold))
                             .foregroundStyle(speech.isListening ? Color(red: 1.0, green: 0.69, blue: 0.50) : Color(red: 0.72, green: 0.80, blue: 1.0))
                     }
                     .buttonStyle(.plain)
@@ -805,7 +821,7 @@ private struct WatchAIChatPage: View {
                         }
                     }
                 }
-                .frame(maxHeight: 160)
+                .frame(minHeight: 60, maxHeight: 118)
 
                 if let error = [error, speech.error].compactMap({ $0 }).first(where: { !$0.isEmpty }) {
                     Text(error)
@@ -818,15 +834,15 @@ private struct WatchAIChatPage: View {
                         .background(Color.orange.opacity(0.13), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
 
-                if visibleMessages.isEmpty && !isSending {
+                if !messages.contains(where: { $0.isUser }) && !isSending {
                     quickPromptRow
                 }
 
                 composer
             }
             .padding(.horizontal, 11)
-            .padding(.top, 9)
-            .padding(.bottom, 7)
+            .padding(.top, 5)
+            .padding(.bottom, 4)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .toolbar(.hidden, for: .navigationBar)
             .onDisappear { speech.stop() }
@@ -852,7 +868,7 @@ private struct WatchAIChatPage: View {
                 }
             }
         }
-        .padding(8)
+        .padding(7)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
@@ -876,14 +892,14 @@ private struct WatchAIChatPage: View {
                 }
             }
         }
-        .frame(height: 31)
+        .frame(height: 28)
     }
 
     private var composer: some View {
         HStack(spacing: 5) {
-            TextField("随便聊聊…", text: $draft, axis: .vertical)
-                .font(.system(size: 10, weight: .medium, design: .rounded))
-                .lineLimit(1...2)
+            TextField("随便聊聊…", text: $draft)
+                .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                .lineLimit(1)
                 .focused($isComposing)
                 .submitLabel(.send)
                 .textInputAutocapitalization(.never)
@@ -891,14 +907,14 @@ private struct WatchAIChatPage: View {
                     speech.stop()
                     submit()
                 }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 6)
-                .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             Button(action: submit) {
                 Image(systemName: isSending ? "hourglass" : "arrow.up")
                     .font(.system(size: 12, weight: .heavy))
                     .foregroundStyle(Color(red: 0.08, green: 0.1, blue: 0.18))
-                    .frame(width: 31, height: 31)
+                    .frame(width: 28, height: 28)
                     .background(Color(red: 0.8, green: 0.86, blue: 1.0), in: Circle())
             }
             .buttonStyle(.plain)
@@ -933,16 +949,16 @@ private struct WatchAIChatPage: View {
         HStack {
             if message.isUser { Spacer(minLength: 20) }
             Text(message.content)
-                .font(.system(size: 9.5, weight: .medium, design: .rounded))
+                .font(.system(size: 8.5, weight: .medium, design: .rounded))
                 .foregroundStyle(message.isUser ? Color(red: 0.07, green: 0.09, blue: 0.16) : Color.white.opacity(0.86))
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 4)
                 .background(
                     message.isUser
                     ? Color(red: 0.8, green: 0.86, blue: 1.0)
                     : Color.white.opacity(0.09),
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                 )
             if !message.isUser { Spacer(minLength: 20) }
         }
