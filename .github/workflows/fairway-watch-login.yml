@@ -72,9 +72,10 @@ jobs:
         run: |
           sign=build/SideStore/Dependencies/SideSign
           test "$(git -C "$sign" rev-parse HEAD)" = 752d1ef602aa792a432ffa1e71646dc1ecf7363c
+          python3 .github/fairway/healthkit.py build/SideStore "$sign"
           python3 .github/fairway/apply_login.py "$sign" "$RUNNER_TEMP/login-test.swift"
           xcrun swift "$RUNNER_TEMP/login-test.swift"
-          cp .github/fairway/apply_login.py .github/fairway/recovery.py .github/workflows/fairway-watch-login.yml Fairway/tools/watch-support/
+          cp .github/fairway/healthkit.py .github/fairway/apply_login.py .github/fairway/recovery.py .github/workflows/fairway-watch-login.yml Fairway/tools/watch-support/
       - name: Native Watch unit tests
         working-directory: build/SideStore/NativeIDeviceSource
         env:
