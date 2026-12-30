@@ -80,20 +80,28 @@ class WatchLayoutContractTests(unittest.TestCase):
         method = source[source.index("func generatePlan(context:"):source.index("func answerChat(")]
         self.assertNotIn("guard context.hasHealthMetric", method)
 
-    def test_release_version_is_at_least_0_4_9(self):
+    def test_release_version_is_at_least_0_5_0(self):
         source = self.read("mobile/project.yml")
         marketing = re.search(r'MARKETING_VERSION: "([^"]+)"', source)
         build = re.search(r'CURRENT_PROJECT_VERSION: "([^"]+)"', source)
         self.assertIsNotNone(marketing)
         self.assertIsNotNone(build)
         values = tuple(int(part) for part in marketing.group(1).split("."))
-        self.assertGreaterEqual(values, (0, 4, 9))
-        self.assertGreaterEqual(int(build.group(1)), 13)
+        self.assertGreaterEqual(values, (0, 5, 0))
+        self.assertGreaterEqual(int(build.group(1)), 14)
 
     def test_watch_details_expose_installed_version(self):
         source = self.read("mobile/Watch/WatchHomeView.swift")
         self.assertIn('LabeledContent("版本", value: appVersion)', source)
         self.assertIn('CFBundleShortVersionString', source)
+
+    def test_lulu_gif_uses_all_frames_and_timeline(self):
+        source = self.read("mobile/Watch/WatchHomeView.swift")
+        mascot = source[source.index("private struct WatchMascotView"):source.index("private struct WatchMascotAnimationFrame")]
+        self.assertIn("TimelineView(.animation", mascot)
+        self.assertIn("CGImageSourceGetCount", mascot)
+        self.assertIn("kCGImagePropertyGIFUnclampedDelayTime", mascot)
+        self.assertIn("mascotFrame(at: timeline.date)", mascot)
 
     def test_clean_frontend_preview_has_synthetic_fallback(self):
         app = self.read("mobile-preview/app.js")

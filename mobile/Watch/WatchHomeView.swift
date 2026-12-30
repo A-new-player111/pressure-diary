@@ -1594,28 +1594,35 @@ private struct WatchMascotView: View {
     let isCollecting: Bool
     let mood: WatchPressureMood
     @State private var mascotIndex = 0
-    @State private var mascotFrame: CGImage?
+    @State private var mascotFrames: [WatchMascotAnimationFrame] = []
+    @State private var animationStart = Date()
     @State private var isFloating = false
 
     var body: some View {
-        Group {
-            if let mascotFrame {
-                Image(decorative: mascotFrame, scale: 2)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-                    .frame(width: 88, height: 88)
-                    .shadow(color: mood.color.opacity(isCollecting ? 0.62 : 0.24), radius: isCollecting ? 14 : 7)
-            } else {
-                fallbackMascot.scaleEffect(0.62)
+        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { timeline in
+            Group {
+                if let mascotFrame = mascotFrame(at: timeline.date) {
+                    Image(decorative: mascotFrame, scale: 2)
+                        .resizable()
+                        .interpolation(.high)
+                        .scaledToFit()
+                        .frame(width: 76, height: 76)
+                        .shadow(color: mood.color.opacity(isCollecting ? 0.62 : 0.24), radius: isCollecting ? 14 : 7)
+                } else {
+                    fallbackMascot.scaleEffect(0.56)
+                }
             }
         }
-        .frame(width: 88, height: 88)
+        .frame(width: 76, height: 76)
         .offset(y: mascotAssetIsStatic ? 0 : (isFloating ? -1.5 : 1.5))
         .scaleEffect(mascotAssetIsStatic ? 1 : (isFloating ? 1.012 : 0.996))
         .rotationEffect(.degrees(mascotAssetIsStatic ? 0 : (isFloating ? 0.6 : -0.6)))
         .animation(mascotAssetIsStatic ? nil : .easeInOut(duration: 1.8).repeatForever(autoreverses: true), value: isFloating)
-        .task(id: mascotAssetName) { mascotFrame = loadMascotFrame() }
+        .task(id: mascotAssetName) {
+            mascotFrames = []
+            mascotFrames = loadMascotFrames()
+            animationStart = Date()
+        }
         .onAppear { isFloating = true }
         .onChange(of: isCollecting) { _ in rotateMascot() }
         .onChange(of: mood.title) { _ in rotateMascot() }
@@ -1640,12 +1647,6 @@ private struct WatchMascotView: View {
 
     private var mascotAssetName: String {
         let selected = mascotAssetPool[mascotIndex % mascotAssetPool.count]
-        if ["high", "notice"].contains(mascotState.assetGroup), resourceExists(selected, ext: "jpeg") {
-            return selected
-        }
-        if ["high", "notice"].contains(mascotState.assetGroup), resourceExists(selected, ext: "jpg") {
-            return selected
-        }
         if resourceExists(selected, ext: "gif") { return selected }
         if resourceExists(selected, ext: "jpeg") { return selected }
         if resourceExists(selected, ext: "jpg") { return selected }
@@ -1660,31 +1661,60 @@ private struct WatchMascotView: View {
         mascotIndex += 1
     }
 
-    // Loose GIF/JPEG resources may exist even when named image lookup fails.
-    private func loadMascotFrame() -> CGImage? {
+    // Decode every GIF frame once, then use TimelineView to follow the
+    // image's own 40 ms frame delays. JPEGs remain a one-frame fallback.
+    private func loadMascotFrames() -> [WatchMascotAnimationFrame] {
         let options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceThumbnailMaxPixelSize: 176
         ]
-        for ext in ["jpeg", "jpg", "gif"] {
+        for ext in ["gif", "jpeg", "jpg"] {
             guard let url = Bundle.main.url(forResource: mascotAssetName, withExtension: ext),
-                  let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-                  let frame = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+                  let source = CGImageSourceCreateWithURL(url as CFURL, nil)
             else { continue }
-            return frame
+            let count = CGImageSourceGetCount(source)
+            guard count > 0 else { continue }
+            var frames: [WatchMascotAnimationFrame] = []
+            frames.reserveCapacity(count)
+            for index in 0..<count {
+                guard let image = CGImageSourceCreateThumbnailAtIndex(
+                    source,
+                    index,
+                    options as CFDictionary
+                ) else { continue }
+                let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any]
+                let gifProperties = properties?[kCGImagePropertyGIFDictionary] as? [CFString: Any]
+                let unclamped = (gifProperties?[kCGImagePropertyGIFUnclampedDelayTime] as? NSNumber)?.doubleValue
+                let clamped = (gifProperties?[kCGImagePropertyGIFDelayTime] as? NSNumber)?.doubleValue
+                let delay = max(0.04, unclamped ?? clamped ?? 0.04)
+                frames.append(WatchMascotAnimationFrame(image: image, duration: delay))
+            }
+            if !frames.isEmpty { return frames }
         }
-        return nil
+        return []
     }
 
-    /// High stress uses several static frames and minimal motion; lower-stress
-    /// states use the animated GIF pool. This keeps the emotional cue legible.
     private func resourceExists(_ name: String, ext: String) -> Bool {
         Bundle.main.path(forResource: name, ofType: ext) != nil
     }
 
     private var mascotAssetIsStatic: Bool {
-        ["high", "notice"].contains(mascotState.assetGroup)
+        mascotFrames.count <= 1
+    }
+
+    private func mascotFrame(at date: Date) -> CGImage? {
+        guard let first = mascotFrames.first else { return nil }
+        guard mascotFrames.count > 1 else { return first.image }
+        let totalDuration = mascotFrames.reduce(0) { $0 + $1.duration }
+        guard totalDuration > 0 else { return first.image }
+        var elapsed = date.timeIntervalSince(animationStart).truncatingRemainder(dividingBy: totalDuration)
+        if elapsed < 0 { elapsed += totalDuration }
+        for frame in mascotFrames {
+            if elapsed < frame.duration { return frame.image }
+            elapsed -= frame.duration
+        }
+        return mascotFrames.last?.image
     }
 
     private var fallbackMascot: some View {
@@ -1750,6 +1780,11 @@ private struct WatchMascotView: View {
                 Circle().fill(Color.white).frame(width: 3, height: 3).offset(x: 2, y: 2)
             }
     }
+}
+
+private struct WatchMascotAnimationFrame {
+    let image: CGImage
+    let duration: TimeInterval
 }
 
 struct PulseWaveView: View {
