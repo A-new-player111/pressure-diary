@@ -17,13 +17,16 @@ class WatchLayoutContractTests(unittest.TestCase):
         self.assertNotIn("向上轻扫或转动表冠", source)
         self.assertNotIn("Text(Date(), style: .time)", source)
 
-    def test_pager_offsets_only_by_integer_pages(self):
+    def test_pager_hides_inactive_pages_without_offset(self):
         source = self.read("mobile/Watch/WatchHomeView.swift")
         self.assertIn("Int(page.rounded())", source)
-        self.assertIn("pageHeight: geometry.size.height", source)
-        self.assertIn("offsetPageHeight", source)
-        self.assertNotIn(".offset(y: -CGFloat(page) * proxy.size.height)", source)
+        for condition in ("currentPage == 0", "currentPage == 1", "shouldShowAI", "shouldShowChat"):
+            self.assertIn(f".watchPageVisibility({condition})", source)
+        visibility = source[source.index("func watchPageVisibility"):source.index("private struct WatchPagedContainer")]
+        for modifier in (".clipped()", ".opacity(active ? 1 : 0)", ".allowsHitTesting(active)", ".accessibilityHidden(!active)"):
+            self.assertIn(modifier, visibility)
         pager = source[source.index("private struct WatchPagedContainer"):source.index("private struct WatchAIPage")]
+        self.assertNotIn(".offset(", pager)
         self.assertNotIn("withAnimation", pager)
         self.assertNotIn(".animation(.spring", pager)
 

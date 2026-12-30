@@ -52,14 +52,13 @@ struct WatchHomeView: View {
 
                 WatchPagedContainer(
                     page: $page,
-                    pageCount: 4,
-                    pageHeight: geometry.size.height
+                    pageCount: 4
                 ) {
-                    VStack(spacing: 0) {
+                    ZStack {
                         measurementPage
                             .frame(width: geometry.size.width, height: geometry.size.height)
                             .accessibilityIdentifier("watch-measurement-page")
-                            .allowsHitTesting(currentPage == 0)
+                            .watchPageVisibility(currentPage == 0)
                         WatchHealthPage(
                             summary: controller.state.healthSummary,
                             livePressure: livePressure,
@@ -70,7 +69,7 @@ struct WatchHomeView: View {
                         )
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         .accessibilityIdentifier("watch-health-page")
-                        .allowsHitTesting(currentPage == 1)
+                        .watchPageVisibility(currentPage == 1)
                         WatchAIPage(
                             plan: controller.state.aiPlan,
                             error: controller.state.aiError,
@@ -85,7 +84,7 @@ struct WatchHomeView: View {
                         )
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         .accessibilityIdentifier("watch-ai-page")
-                        .allowsHitTesting(shouldShowAI)
+                        .watchPageVisibility(shouldShowAI)
                         WatchAIChatPage(
                             messages: controller.state.aiChatMessages,
                             isSending: controller.state.isSendingAIChat,
@@ -96,7 +95,7 @@ struct WatchHomeView: View {
                         )
                         .frame(width: geometry.size.width, height: geometry.size.height)
                         .accessibilityIdentifier("watch-ai-chat-page")
-                        .allowsHitTesting(shouldShowChat)
+                        .watchPageVisibility(shouldShowChat)
                     }
                 }
                 .frame(width: geometry.size.width, height: geometry.size.height)
@@ -374,37 +373,38 @@ private struct WatchBackdrop: View {
     }
 }
 
-/// Compact watchOS-compatible vertical pager. Apple's vertical `TabView`
-/// style is not available on watchOS, so Digital Crown state offsets each
-/// page directly while a vertical drag gesture performs the same transition.
+private extension View {
+    // Keep page state alive without letting oversized footers bleed into other pages.
+    func watchPageVisibility(_ active: Bool) -> some View {
+        self.clipped()
+            .opacity(active ? 1 : 0)
+            .allowsHitTesting(active)
+            .accessibilityHidden(!active)
+            .animation(nil, value: active)
+    }
+}
+
+/// Digital Crown and vertical drags select the same full-screen page.
 private struct WatchPagedContainer<Content: View>: View {
     @Binding var page: Double
     let pageCount: Int
-    let pageHeight: CGFloat
     let content: Content
     @State private var snapTask: Task<Void, Never>?
 
     init(
         page: Binding<Double>,
         pageCount: Int = 4,
-        pageHeight: CGFloat = 0,
         @ViewBuilder content: () -> Content
     ) {
         self._page = page
         self.pageCount = max(1, pageCount)
-        self.pageHeight = pageHeight
         self.content = content()
     }
 
     var body: some View {
         GeometryReader { proxy in
-            let offsetPageHeight = pageHeight > 0 ? pageHeight : proxy.size.height
-            VStack(spacing: 0) {
-                content
-            }
-            .frame(width: proxy.size.width, alignment: .top)
-            .offset(y: -CGFloat(max(0, min(pageCount - 1, Int(page.rounded())))) * offsetPageHeight)
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
+            content
+            .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
             .contentShape(Rectangle())
             .gesture(
