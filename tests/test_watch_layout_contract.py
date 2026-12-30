@@ -65,15 +65,20 @@ class WatchLayoutContractTests(unittest.TestCase):
         method = source[source.index("func generatePlan(context:"):source.index("func answerChat(")]
         self.assertNotIn("guard context.hasHealthMetric", method)
 
-    def test_release_version_is_at_least_0_4_6(self):
+    def test_release_version_is_at_least_0_4_7(self):
         source = self.read("mobile/project.yml")
         marketing = re.search(r'MARKETING_VERSION: "([^"]+)"', source)
         build = re.search(r'CURRENT_PROJECT_VERSION: "([^"]+)"', source)
         self.assertIsNotNone(marketing)
         self.assertIsNotNone(build)
         values = tuple(int(part) for part in marketing.group(1).split("."))
-        self.assertGreaterEqual(values, (0, 4, 6))
-        self.assertGreaterEqual(int(build.group(1)), 10)
+        self.assertGreaterEqual(values, (0, 4, 7))
+        self.assertGreaterEqual(int(build.group(1)), 11)
+
+    def test_watch_details_expose_installed_version(self):
+        source = self.read("mobile/Watch/WatchHomeView.swift")
+        self.assertIn('LabeledContent("版本", value: appVersion)', source)
+        self.assertIn('CFBundleShortVersionString', source)
 
     def test_clean_frontend_preview_has_synthetic_fallback(self):
         app = self.read("mobile-preview/app.js")

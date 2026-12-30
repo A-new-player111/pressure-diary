@@ -1840,6 +1840,7 @@ struct WatchDetailsView: View {
 
     var body: some View {
         List {
+            LabeledContent("版本", value: appVersion)
             LabeledContent("心率", value: state.heartRate.map { "\(Int($0.rounded())) bpm" } ?? "—")
             LabeledContent("RMSSD", value: state.rmssd.map { "\(Int($0.rounded())) ms" } ?? "等待 RR")
             LabeledContent("压力", value: pressureLabel)
@@ -1858,5 +1859,11 @@ struct WatchDetailsView: View {
         }
         if state.rmssd == nil { return "未开始" }
         return WatchPressureMood(rmssd: state.rmssd).title
+    }
+
+    private var appVersion: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "—"
+        return "\(version) (\(build))"
     }
 }
