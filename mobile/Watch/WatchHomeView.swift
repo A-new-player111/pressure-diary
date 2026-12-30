@@ -770,8 +770,6 @@ private struct WatchAIChatPage: View {
     @FocusState private var isComposing: Bool
     @StateObject private var speech = WatchSpeechRecognizer()
 
-    private let prompts = ["今天适合怎么练？", "帮我规划今晚", "怎么快速放松？", "讲个冷知识"]
-
     private var visibleMessages: [AICoachChatMessage] {
         Array(messages.suffix(8))
     }
@@ -796,13 +794,15 @@ private struct WatchAIChatPage: View {
                 .padding(.trailing, 42)
                 .offset(y: -14)
 
-                if visibleMessages.isEmpty {
-                    emptyState
-                }
-
                 ScrollViewReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
                         LazyVStack(alignment: .leading, spacing: 6) {
+                            if visibleMessages.isEmpty && !isSending {
+                                Text("直接输入问题，或点右上角麦克风。")
+                                    .font(.system(size: 8.5, weight: .medium, design: .rounded))
+                                    .foregroundStyle(Color.white.opacity(0.5))
+                                    .padding(.vertical, 6)
+                            }
                             ForEach(visibleMessages) { message in
                                 chatBubble(message)
                                     .id(message.id)
@@ -848,10 +848,6 @@ private struct WatchAIChatPage: View {
                         .background(Color.orange.opacity(0.13), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
                 }
 
-                if !messages.contains(where: { $0.isUser }) && !isSending {
-                    quickPromptRow
-                }
-
                 composer
             }
             .padding(.horizontal, 11)
@@ -861,55 +857,6 @@ private struct WatchAIChatPage: View {
             .toolbar(.hidden, for: .navigationBar)
             .onDisappear { speech.stop() }
         }
-    }
-
-    private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Text("LU")
-                    .font(.system(size: 17, weight: .black, design: .rounded))
-                    .foregroundStyle(Color(red: 0.08, green: 0.1, blue: 0.18))
-                    .frame(width: 32, height: 32)
-                    .background(Color(red: 0.8, green: 0.86, blue: 1.0), in: Circle())
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("想问什么，都可以聊")
-                        .font(.system(size: 12, weight: .bold, design: .rounded))
-                        .foregroundStyle(.white)
-                    Text("健康、学习、写作、生活规划，或任何好奇的问题。")
-                        .font(.system(size: 8, weight: .medium, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.55))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-        }
-        .padding(7)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-    }
-
-    private var quickPromptRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 5) {
-                ForEach(prompts, id: \.self) { prompt in
-                    Button {
-                        send(prompt)
-                    } label: {
-                        Text(prompt)
-                            .font(.system(size: 8.5, weight: .semibold, design: .rounded))
-                            .foregroundStyle(Color(red: 0.86, green: 0.9, blue: 1.0))
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 6)
-                            .background(Color.white.opacity(0.1), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isSending)
-                }
-            }
-        }
-        .frame(height: 28)
-        .fixedSize(horizontal: false, vertical: true)
-        .clipped()
-        .layoutPriority(2)
     }
 
     private var composer: some View {
