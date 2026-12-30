@@ -888,7 +888,7 @@ private struct WatchAIChatPage: View {
             .accessibilityLabel("发送问题")
         }
         .frame(height: 32)
-        .fixedSize(horizontal: false, vertical: true)
+        .clipped()
         .layoutPriority(3)
     }
 
