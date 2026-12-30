@@ -50,7 +50,11 @@ struct WatchHomeView: View {
                 WatchBackdrop()
                     .ignoresSafeArea()
 
-                WatchPagedContainer(page: $page, pageCount: 4) {
+                WatchPagedContainer(
+                    page: $page,
+                    pageCount: 4,
+                    pageHeight: geometry.size.height
+                ) {
                     VStack(spacing: 0) {
                         measurementPage
                             .frame(width: geometry.size.width, height: geometry.size.height)
@@ -376,22 +380,30 @@ private struct WatchBackdrop: View {
 private struct WatchPagedContainer<Content: View>: View {
     @Binding var page: Double
     let pageCount: Int
+    let pageHeight: CGFloat
     let content: Content
     @State private var snapTask: Task<Void, Never>?
 
-    init(page: Binding<Double>, pageCount: Int = 4, @ViewBuilder content: () -> Content) {
+    init(
+        page: Binding<Double>,
+        pageCount: Int = 4,
+        pageHeight: CGFloat = 0,
+        @ViewBuilder content: () -> Content
+    ) {
         self._page = page
         self.pageCount = max(1, pageCount)
+        self.pageHeight = pageHeight
         self.content = content()
     }
 
     var body: some View {
         GeometryReader { proxy in
+            let offsetPageHeight = pageHeight > 0 ? pageHeight : proxy.size.height
             VStack(spacing: 0) {
                 content
             }
             .frame(width: proxy.size.width, alignment: .top)
-            .offset(y: -CGFloat(max(0, min(pageCount - 1, Int(page.rounded())))) * proxy.size.height)
+            .offset(y: -CGFloat(max(0, min(pageCount - 1, Int(page.rounded())))) * offsetPageHeight)
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
             .clipped()
             .contentShape(Rectangle())

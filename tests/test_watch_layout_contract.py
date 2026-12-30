@@ -20,6 +20,8 @@ class WatchLayoutContractTests(unittest.TestCase):
     def test_pager_offsets_only_by_integer_pages(self):
         source = self.read("mobile/Watch/WatchHomeView.swift")
         self.assertIn("Int(page.rounded())", source)
+        self.assertIn("pageHeight: geometry.size.height", source)
+        self.assertIn("offsetPageHeight", source)
         self.assertNotIn(".offset(y: -CGFloat(page) * proxy.size.height)", source)
         pager = source[source.index("private struct WatchPagedContainer"):source.index("private struct WatchAIPage")]
         self.assertNotIn("withAnimation", pager)
@@ -83,15 +85,15 @@ class WatchLayoutContractTests(unittest.TestCase):
         method = source[source.index("func generatePlan(context:"):source.index("func answerChat(")]
         self.assertNotIn("guard context.hasHealthMetric", method)
 
-    def test_release_version_is_at_least_0_5_2(self):
+    def test_release_version_is_at_least_0_5_3(self):
         source = self.read("mobile/project.yml")
         marketing = re.search(r'MARKETING_VERSION: "([^"]+)"', source)
         build = re.search(r'CURRENT_PROJECT_VERSION: "([^"]+)"', source)
         self.assertIsNotNone(marketing)
         self.assertIsNotNone(build)
         values = tuple(int(part) for part in marketing.group(1).split("."))
-        self.assertGreaterEqual(values, (0, 5, 2))
-        self.assertGreaterEqual(int(build.group(1)), 16)
+        self.assertGreaterEqual(values, (0, 5, 3))
+        self.assertGreaterEqual(int(build.group(1)), 17)
 
     def test_watch_details_expose_installed_version(self):
         source = self.read("mobile/Watch/WatchHomeView.swift")
