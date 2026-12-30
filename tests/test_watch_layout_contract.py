@@ -53,6 +53,16 @@ class WatchLayoutContractTests(unittest.TestCase):
         self.assertIn("isLong && !isExpanded ? 4 : nil", source)
         composer = source[source.index("private var composer"):source.index("private func submit")]
         self.assertIn(".frame(height: 32)", composer)
+        self.assertIn(".layoutPriority(3)", composer)
+
+    def test_watch_header_footer_and_prompts_resist_compression(self):
+        source = self.read("mobile/Watch/WatchHomeView.swift")
+        header = source[source.index("private var header"):source.index("private var mascotButton")]
+        footer = source[source.index("private var footer"):source.index("private var footerTitle")]
+        prompts = source[source.index("private var quickPromptRow"):source.index("private var composer")]
+        self.assertIn(".fixedSize(horizontal: false, vertical: true)", header)
+        self.assertIn(".fixedSize(horizontal: false, vertical: true)", footer)
+        self.assertIn(".fixedSize(horizontal: false, vertical: true)", prompts)
 
     def test_preview_pressure_panel_is_lifted(self):
         source = self.read("mobile-preview/styles.css")
@@ -65,15 +75,15 @@ class WatchLayoutContractTests(unittest.TestCase):
         method = source[source.index("func generatePlan(context:"):source.index("func answerChat(")]
         self.assertNotIn("guard context.hasHealthMetric", method)
 
-    def test_release_version_is_at_least_0_4_7(self):
+    def test_release_version_is_at_least_0_4_8(self):
         source = self.read("mobile/project.yml")
         marketing = re.search(r'MARKETING_VERSION: "([^"]+)"', source)
         build = re.search(r'CURRENT_PROJECT_VERSION: "([^"]+)"', source)
         self.assertIsNotNone(marketing)
         self.assertIsNotNone(build)
         values = tuple(int(part) for part in marketing.group(1).split("."))
-        self.assertGreaterEqual(values, (0, 4, 7))
-        self.assertGreaterEqual(int(build.group(1)), 11)
+        self.assertGreaterEqual(values, (0, 4, 8))
+        self.assertGreaterEqual(int(build.group(1)), 12)
 
     def test_watch_details_expose_installed_version(self):
         source = self.read("mobile/Watch/WatchHomeView.swift")

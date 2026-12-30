@@ -153,6 +153,8 @@ struct WatchHomeView: View {
                     .lineLimit(2)
             }
             .padding(.top, 5)
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
 
             Group {
                 if let rmssd = controller.state.rmssd, !controller.state.isCollecting {
@@ -194,6 +196,8 @@ struct WatchHomeView: View {
                     .foregroundStyle(controller.state.isConnected ? accentColor : Color.white.opacity(0.45))
             }
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(2)
     }
 
     private var mascotButton: some View {
@@ -329,6 +333,8 @@ struct WatchHomeView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("测量详情")
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(2)
     }
 
     private var footerTitle: String {
@@ -829,7 +835,7 @@ private struct WatchAIChatPage: View {
                         }
                     }
                 }
-                .frame(minHeight: 60, maxHeight: 118)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 if let error = [error, speech.error].compactMap({ $0 }).first(where: { !$0.isEmpty }) {
                     Text(error)
@@ -901,6 +907,9 @@ private struct WatchAIChatPage: View {
             }
         }
         .frame(height: 28)
+        .fixedSize(horizontal: false, vertical: true)
+        .clipped()
+        .layoutPriority(2)
     }
 
     private var composer: some View {
@@ -932,6 +941,8 @@ private struct WatchAIChatPage: View {
             .accessibilityLabel("发送问题")
         }
         .frame(height: 32)
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(3)
     }
 
     private func submit() {
