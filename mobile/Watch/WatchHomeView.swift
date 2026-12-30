@@ -394,7 +394,6 @@ private struct WatchPagedContainer<Content: View>: View {
             .offset(y: -CGFloat(max(0, min(pageCount - 1, Int(page.rounded())))) * proxy.size.height)
             .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
             .clipped()
-            .animation(.spring(response: 0.34, dampingFraction: 0.86), value: page)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 18)
@@ -414,9 +413,7 @@ private struct WatchPagedContainer<Content: View>: View {
                     guard !Task.isCancelled else { return }
                     let target = max(0, min(Double(pageCount - 1), newValue.rounded()))
                     guard abs(page - target) > 0.001 else { return }
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) {
-                        page = target
-                    }
+                    page = target
                 }
             }
             .onDisappear { snapTask?.cancel() }
