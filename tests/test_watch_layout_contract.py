@@ -41,20 +41,39 @@ class WatchLayoutContractTests(unittest.TestCase):
         self.assertIn("shareTypes.insert(HKObjectType.workoutType())", source)
         self.assertRegex(source, r"requestAuthorization\(toShare:\s*shareTypes")
 
+    def test_watch_measurement_has_latest_value_fallback(self):
+        source = self.read("mobile/Watch/WatchSessionController.swift")
+        self.assertIn("20_000_000_000", source)
+        self.assertIn("finishMeasurementWithLatestSample()", source)
+        self.assertIn("实时数据未返回，已显示最近一次 HRV", source)
+
+    def test_chat_composer_and_long_messages_are_bounded(self):
+        source = self.read("mobile/Watch/WatchHomeView.swift")
+        self.assertIn("expandedMessageIDs", source)
+        self.assertIn("isLong && !isExpanded ? 4 : nil", source)
+        composer = source[source.index("private var composer"):source.index("private func submit")]
+        self.assertIn(".frame(height: 32)", composer)
+
+    def test_preview_pressure_panel_is_lifted(self):
+        source = self.read("mobile-preview/styles.css")
+        self.assertIn(".watch-pressure-copy", source)
+        self.assertRegex(source, r"\.watch-pressure-copy\s*\{[^}]*margin-top:\s*-5px")
+        self.assertRegex(source, r"\.watch-pressure-meter\s*\{[^}]*margin:\s*0\s+8px\s+0")
+
     def test_ai_plan_can_use_a_conservative_empty_snapshot(self):
         source = self.read("mobile/Shared/AICoachService.swift")
         method = source[source.index("func generatePlan(context:"):source.index("func answerChat(")]
         self.assertNotIn("guard context.hasHealthMetric", method)
 
-    def test_release_version_is_at_least_0_4_5(self):
+    def test_release_version_is_at_least_0_4_6(self):
         source = self.read("mobile/project.yml")
         marketing = re.search(r'MARKETING_VERSION: "([^"]+)"', source)
         build = re.search(r'CURRENT_PROJECT_VERSION: "([^"]+)"', source)
         self.assertIsNotNone(marketing)
         self.assertIsNotNone(build)
         values = tuple(int(part) for part in marketing.group(1).split("."))
-        self.assertGreaterEqual(values, (0, 4, 5))
-        self.assertGreaterEqual(int(build.group(1)), 9)
+        self.assertGreaterEqual(values, (0, 4, 6))
+        self.assertGreaterEqual(int(build.group(1)), 10)
 
     def test_clean_frontend_preview_has_synthetic_fallback(self):
         app = self.read("mobile-preview/app.js")

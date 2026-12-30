@@ -23,6 +23,7 @@ final class WatchSessionController: ObservableObject {
     private var lastProcessedHRVTimestamp: Date?
     private var lastAutomaticCheckStartedAt: Date?
     private var measurementStartedAt: Date?
+    private var measurementTimeoutTask: Task<Void, Never>?
     private var collectionGeneration = 0
     private var autoCheckTimer: Timer?
     private var sceneActivationObserver: NSObjectProtocol?
@@ -159,12 +160,16 @@ final class WatchSessionController: ObservableObject {
         }
         workout.onError = { [weak self] message in
             guard let self else { return }
+            self.measurementTimeoutTask?.cancel()
+            self.measurementTimeoutTask = nil
             self.state.isCollecting = false
             self.state.collectionError = message
             self.measurementStartedAt = nil
         }
         workout.onSessionEnded = { [weak self] in
             guard let self else { return }
+            self.measurementTimeoutTask?.cancel()
+            self.measurementTimeoutTask = nil
             self.collectionGeneration += 1
             self.state.isCollecting = false
             self.measurementStartedAt = nil
@@ -546,6 +551,14 @@ final class WatchSessionController: ObservableObject {
             dataQuality: nil,
             measurementState: .preparing
         )
+        measurementTimeoutTask?.cancel()
+        measurementTimeoutTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 20_000_000_000)
+            guard !Task.isCancelled, let self,
+                  generation == self.collectionGeneration,
+                  self.state.isCollecting else { return }
+            self.finishMeasurementWithLatestSample()
+        }
         Task { @MainActor [weak self] in
             guard let self else { return }
             do {
@@ -560,6 +573,8 @@ final class WatchSessionController: ObservableObject {
             } catch {
                 guard generation == self.collectionGeneration else { return }
                 self.workout.stop()
+                self.measurementTimeoutTask?.cancel()
+                self.measurementTimeoutTask = nil
                 self.state.isCollecting = false
                 self.measurementStartedAt = nil
                 let detail = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -583,6 +598,8 @@ final class WatchSessionController: ObservableObject {
     }
 
     func stop() {
+        measurementTimeoutTask?.cancel()
+        measurementTimeoutTask = nil
         collectionGeneration += 1
         workout.stop()
         state.isCollecting = false
@@ -629,6 +646,8 @@ final class WatchSessionController: ObservableObject {
         guard rmssd.isFinite, rmssd > 0, state.isCollecting,
               let measurementStartedAt,
               timestamp >= measurementStartedAt.addingTimeInterval(-1) else { return }
+        measurementTimeoutTask?.cancel()
+        measurementTimeoutTask = nil
         let classification = PressureCheckClassifier.classify(hrv: rmssd)
         state.vitals = CurrentVitals(
             heartRate: state.heartRate,
@@ -687,6 +706,8 @@ final class WatchSessionController: ObservableObject {
             transport.send(state.vitals)
             return
         }
+        measurementTimeoutTask?.cancel()
+        measurementTimeoutTask = nil
         guard state.isCollecting else { return }
         let classification = PressureCheckClassifier.classify(hrv: rmssd)
         state.vitals = CurrentVitals(
@@ -721,6 +742,30 @@ final class WatchSessionController: ObservableObject {
             pressureChecks: Array(checks.prefix(180))
         )
         persistChecks()
+        transport.send(state.vitals)
+    }
+
+    private func finishMeasurementWithLatestSample() {
+        workout.stop()
+        state.isCollecting = false
+        measurementStartedAt = nil
+        measurementTimeoutTask?.cancel()
+        measurementTimeoutTask = nil
+        if let hrv = state.healthSummary.latestHRV {
+            state.vitals = CurrentVitals(
+                heartRate: state.healthSummary.restingHeartRate,
+                hrv: hrv,
+                hrvKind: .latest,
+                pressureScore: state.healthSummary.pressureScore,
+                pressureStatus: state.healthSummary.pressureStatus,
+                timestamp: .now,
+                dataQuality: nil,
+                measurementState: .complete
+            )
+            state.collectionError = "实时数据未返回，已显示最近一次 HRV"
+        } else {
+            state.collectionError = "实时数据未返回，Apple Health 也暂无历史 HRV"
+        }
         transport.send(state.vitals)
     }
 }

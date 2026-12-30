@@ -294,13 +294,13 @@ button:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
 .mascot-mouth { position: absolute; left: 42px; top: 45px; width: 11px; height: 8px; border-bottom: 2px solid #123b31; border-radius: 0 0 12px 12px; }
 .mascot-belly { left: 35px; bottom: 7px; width: 50px; height: 28px; border-radius: 50%; background: rgba(220,255,226,.4); border: 1px solid rgba(255,255,255,.3); }
 .watch-button-copy { display: block; margin-top: 5px; color: rgba(245,251,248,.88); font-size: 11px; font-weight: 850; }
-.watch-pressure-copy { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; margin-top: 4px; }
+.watch-pressure-copy { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 42px; margin-top: -5px; }
 .watch-pressure-copy strong { color: var(--pressure-color); font-size: 18px; line-height: 1.05; letter-spacing: -.05em; }
 .watch-pressure-copy > span:not(.watch-result-inline) { color: rgba(245,251,248,.55); font-size: 8px; }
 .watch-result-inline { display: inline-flex; align-items: baseline; gap: 3px; margin-top: 1px; }
 .watch-result-inline b { color: rgba(245,251,248,.92); font-size: 13px; font-variant-numeric: tabular-nums; }
 .watch-result-inline small { color: rgba(245,251,248,.52); font-size: 8px; }
-.watch-pressure-meter { margin: 5px 8px 0; }
+.watch-pressure-meter { margin: 0 8px 0; }
 .watch-spectrum { position: relative; height: 9px; border-radius: 999px; background: linear-gradient(90deg, #ff6288 0%, #ffb05d 33%, #93a4ff 64%, #66d8a5 100%); box-shadow: inset 0 1px rgba(255,255,255,.35), 0 3px 10px rgba(0,0,0,.22); }
 .watch-spectrum::before { content: ""; position: absolute; inset: 1px; border-radius: inherit; background: linear-gradient(180deg, rgba(255,255,255,.16), transparent 70%); }
 .watch-spectrum i { position: absolute; top: 50%; left: 50%; width: 17px; height: 17px; border: 3px solid #66d8a5; border-radius: 50%; background: #073324; box-shadow: 0 0 0 3px rgba(4,16,13,.88), 0 2px 9px rgba(0,0,0,.4); transform: translate(-50%, -50%); transition: left .4s ease, border-color .35s ease; }

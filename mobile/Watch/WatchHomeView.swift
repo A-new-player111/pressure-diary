@@ -154,11 +154,14 @@ struct WatchHomeView: View {
             }
             .padding(.top, 5)
 
-            if let rmssd = controller.state.rmssd, !controller.state.isCollecting {
-                resultValue(rmssd)
-            } else if controller.state.isCollecting {
-                liveSignal
+            Group {
+                if let rmssd = controller.state.rmssd, !controller.state.isCollecting {
+                    resultValue(rmssd)
+                } else if controller.state.isCollecting {
+                    liveSignal
+                }
             }
+            .offset(y: -8)
 
             Spacer(minLength: 5)
 
@@ -204,7 +207,7 @@ struct WatchHomeView: View {
                 isCollecting: controller.state.isCollecting,
                 mood: mood
             )
-            .frame(width: 80, height: 80)
+            .frame(width: 76, height: 76)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -224,6 +227,10 @@ struct WatchHomeView: View {
     private var statusDetail: String {
         if isPermissionError {
             return "请在 iPhone 健康 App 中允许读取心率和 HRV，然后重新打开手表 App"
+        }
+        if let error = controller.state.collectionError,
+           error.localizedCaseInsensitiveContains("实时数据未返回") {
+            return error
         }
         if controller.state.isCollecting {
             if let error = controller.state.collectionError { return error }
@@ -259,7 +266,7 @@ struct WatchHomeView: View {
 
             pressureBar(value: rmssd)
         }
-        .padding(.top, 6)
+        .padding(.top, 0)
         .frame(maxWidth: .infinity)
         .layoutPriority(1)
     }
@@ -326,6 +333,9 @@ struct WatchHomeView: View {
 
     private var footerTitle: String {
         if controller.state.isCollecting { return "正在采集新样本" }
+        if controller.state.collectionError?.localizedCaseInsensitiveContains("实时数据未返回") == true {
+            return "已使用最近一次结果"
+        }
         if controller.state.collectionError != nil { return "健康权限或运动会话异常" }
         if didAttemptMeasurement && controller.state.rmssd == nil { return "本次没有新的 HRV" }
         return "点击角色开始"
@@ -750,6 +760,7 @@ private struct WatchAIChatPage: View {
     let send: (String) -> Void
 
     @State private var draft = ""
+    @State private var expandedMessageIDs = Set<String>()
     @FocusState private var isComposing: Bool
     @StateObject private var speech = WatchSpeechRecognizer()
 
@@ -906,6 +917,7 @@ private struct WatchAIChatPage: View {
                 }
                 .padding(.horizontal, 8)
                 .padding(.vertical, 5)
+                .frame(height: 32)
                 .background(Color.white.opacity(0.09), in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             Button(action: submit) {
                 Image(systemName: isSending ? "hourglass" : "arrow.up")
@@ -919,6 +931,7 @@ private struct WatchAIChatPage: View {
             .opacity(isSending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
             .accessibilityLabel("发送问题")
         }
+        .frame(height: 32)
     }
 
     private func submit() {
@@ -943,20 +956,39 @@ private struct WatchAIChatPage: View {
     }
 
     private func chatBubble(_ message: AICoachChatMessage) -> some View {
-        HStack {
+        let isLong = !message.isUser && message.content.count > 160
+        let isExpanded = expandedMessageIDs.contains(message.id)
+        return HStack {
             if message.isUser { Spacer(minLength: 20) }
-            Text(message.content)
-                .font(.system(size: 8.5, weight: .medium, design: .rounded))
-                .foregroundStyle(message.isUser ? Color(red: 0.07, green: 0.09, blue: 0.16) : Color.white.opacity(0.86))
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 4)
+            VStack(alignment: message.isUser ? .trailing : .leading, spacing: 2) {
+                Text(message.content)
+                    .font(.system(size: 8.5, weight: .medium, design: .rounded))
+                    .foregroundStyle(message.isUser ? Color(red: 0.07, green: 0.09, blue: 0.16) : Color.white.opacity(0.86))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(isLong && !isExpanded ? 4 : nil)
+                    .truncationMode(.tail)
+                if isLong {
+                    Text(isExpanded ? "收起" : "展开全文")
+                        .font(.system(size: 7, weight: .bold, design: .rounded))
+                        .foregroundStyle(Color(red: 0.72, green: 0.80, blue: 1.0))
+                }
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
                 .background(
                     message.isUser
                     ? Color(red: 0.8, green: 0.86, blue: 1.0)
                     : Color.white.opacity(0.09),
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                 )
+                .onTapGesture {
+                    guard isLong else { return }
+                    if isExpanded {
+                        expandedMessageIDs.remove(message.id)
+                    } else {
+                        expandedMessageIDs.insert(message.id)
+                    }
+                }
             if !message.isUser { Spacer(minLength: 20) }
         }
         .padding(.trailing, message.isUser ? 23 : 0)
