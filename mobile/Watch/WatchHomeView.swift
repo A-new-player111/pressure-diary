@@ -235,10 +235,6 @@ struct WatchHomeView: View {
         if isPermissionError {
             return "请在 iPhone 健康 App 中允许读取心率和 HRV，然后重新打开手表 App"
         }
-        if let error = controller.state.collectionError,
-           error.localizedCaseInsensitiveContains("实时数据未返回") {
-            return error
-        }
         if controller.state.isCollecting {
             if let error = controller.state.collectionError { return error }
             return controller.state.rmssd == nil ? "保持手腕放松，正在获取 RR" : "正在更新你的 HRV"
@@ -342,9 +338,6 @@ struct WatchHomeView: View {
 
     private var footerTitle: String {
         if controller.state.isCollecting { return "正在采集新样本" }
-        if controller.state.collectionError?.localizedCaseInsensitiveContains("实时数据未返回") == true {
-            return "已使用最近一次结果"
-        }
         if controller.state.collectionError != nil { return "健康权限或运动会话异常" }
         if didAttemptMeasurement && controller.state.rmssd == nil { return "本次没有新的 HRV" }
         return "点击角色开始"

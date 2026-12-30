@@ -53,7 +53,9 @@ class WatchLayoutContractTests(unittest.TestCase):
         source = self.read("mobile/Watch/WatchSessionController.swift")
         self.assertIn("20_000_000_000", source)
         self.assertIn("finishMeasurementWithLatestSample()", source)
-        self.assertIn("实时数据未返回，已显示最近一次 HRV", source)
+        self.assertNotIn("实时数据未返回，已显示最近一次 HRV", source)
+        fallback = source[source.index("private func finishMeasurementWithLatestSample"):source.index("#if canImport(HealthKit)")]
+        self.assertIn("state.collectionError = nil", fallback)
 
     def test_chat_composer_and_long_messages_are_bounded(self):
         source = self.read("mobile/Watch/WatchHomeView.swift")
@@ -88,15 +90,15 @@ class WatchLayoutContractTests(unittest.TestCase):
         method = source[source.index("func generatePlan(context:"):source.index("func answerChat(")]
         self.assertNotIn("guard context.hasHealthMetric", method)
 
-    def test_release_version_is_at_least_0_5_3(self):
+    def test_release_version_is_at_least_0_5_5(self):
         source = self.read("mobile/project.yml")
         marketing = re.search(r'MARKETING_VERSION: "([^"]+)"', source)
         build = re.search(r'CURRENT_PROJECT_VERSION: "([^"]+)"', source)
         self.assertIsNotNone(marketing)
         self.assertIsNotNone(build)
         values = tuple(int(part) for part in marketing.group(1).split("."))
-        self.assertGreaterEqual(values, (0, 5, 3))
-        self.assertGreaterEqual(int(build.group(1)), 17)
+        self.assertGreaterEqual(values, (0, 5, 5))
+        self.assertGreaterEqual(int(build.group(1)), 19)
 
     def test_watch_details_expose_installed_version(self):
         source = self.read("mobile/Watch/WatchHomeView.swift")

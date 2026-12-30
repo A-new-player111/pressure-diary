@@ -762,7 +762,7 @@ final class WatchSessionController: ObservableObject {
                 dataQuality: nil,
                 measurementState: .complete
             )
-            state.collectionError = "实时数据未返回，已显示最近一次 HRV"
+            state.collectionError = nil
         } else {
             state.collectionError = "实时数据未返回，Apple Health 也暂无历史 HRV"
         }
